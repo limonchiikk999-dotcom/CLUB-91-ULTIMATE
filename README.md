@@ -1,6 +1,8 @@
-# CLUB 91 — rebuilt demo trading platform
+# CLUB 91 ULTIMATE — Golden Dynasty Neon
 
 ## Что это
+
+Обновлённый визуальный слой: Obsidian Black + Royal Gold, неоновые золотые ореолы, премиальные панели и адаптивная главная страница. Торговая логика и демо-хранилище исходного проекта сохранены.
 Адаптивный статический сайт для GitHub Pages: dashboard, terminal, AI Core, markets, signals, portfolio, backtesting, academy и profile.
 
 ## Важно

@@ -1509,3 +1509,106 @@ body[data-page="ai"] .chart-card {
     overflow-wrap: anywhere;
 }
 
+
+
+/* =====================================================
+   CLUB 91 — GOLDEN DYNASTY NEON
+   Visual upgrade layer. Existing application logic retained.
+===================================================== */
+:root{
+ --bg:#070707;--bg-soft:#0c0b09;--panel:#11100d;--panel-2:#17140e;--panel-3:#211b10;
+ --red:#e43b36;--orange:#e5a83b;--yellow:#f4d27a;--green:#32d69a;--blue:#79b9ff;
+ --text:#f7f0df;--muted:#a99d83;--border:rgba(222,177,83,.19);
+ --radius:18px;--radius-sm:12px;
+ --shadow:0 18px 55px rgba(0,0,0,.48),0 0 28px rgba(201,151,55,.07);
+}
+body{
+ background:
+  radial-gradient(ellipse at 82% 4%,rgba(226,170,65,.16),transparent 30%),
+  radial-gradient(ellipse at 6% 35%,rgba(147,93,26,.11),transparent 34%),
+  linear-gradient(145deg,#070707,#0c0a07 55%,#090909);
+}
+.sidebar{
+ background:linear-gradient(180deg,rgba(13,12,9,.98),rgba(7,7,7,.98));
+ border-right:1px solid rgba(224,177,79,.24);
+ box-shadow:8px 0 35px rgba(0,0,0,.28);
+}
+.brand-mark{
+ border:1px solid rgba(255,220,145,.65);
+ background:linear-gradient(145deg,#f8df9b,#a66d20 52%,#3b260d);
+ color:#160f05;
+ box-shadow:0 0 18px rgba(231,181,77,.38),inset 0 1px 5px rgba(255,255,255,.55);
+}
+.brand b,.accent{color:#f0c66c}
+.nav a.active,.nav a:hover{
+ color:#ffe2a0;background:linear-gradient(90deg,rgba(208,155,57,.2),rgba(208,155,57,.035));
+ border-color:rgba(234,190,103,.36);box-shadow:inset 0 0 18px rgba(219,166,65,.08),0 0 16px rgba(219,166,65,.08);
+}
+.card,.stat,.chart-card,.hero{
+ background:linear-gradient(145deg,rgba(25,21,14,.96),rgba(12,11,9,.97));
+ border:1px solid rgba(218,173,84,.2);
+ box-shadow:var(--shadow),inset 0 1px 0 rgba(255,226,160,.035);
+}
+.card:hover,.stat:hover{
+ border-color:rgba(245,202,112,.43);
+ box-shadow:var(--shadow),0 0 22px rgba(220,165,65,.10);
+}
+.btn{
+ color:#1b1205!important;
+ background:linear-gradient(110deg,#f5d88e,#c28a31 55%,#f0ca70);
+ border:1px solid rgba(255,231,173,.7);
+ box-shadow:0 0 12px rgba(225,171,67,.36),0 0 30px rgba(225,171,67,.16),inset 0 1px 0 rgba(255,255,255,.65);
+ text-shadow:0 1px rgba(255,255,255,.25);
+}
+.btn:hover{filter:brightness(1.13);transform:translateY(-2px);box-shadow:0 0 18px rgba(241,195,95,.52),0 0 38px rgba(225,171,67,.23)}
+.btn.secondary{color:#f1d28c!important;background:rgba(19,16,10,.88);border-color:rgba(230,185,93,.48);text-shadow:none}
+input,select,textarea{
+ background:#0b0a08!important;border-color:rgba(218,173,84,.24)!important;color:var(--text)!important;
+}
+input:focus,select:focus,textarea:focus{outline:none;border-color:#e4b85e!important;box-shadow:0 0 0 3px rgba(228,184,94,.12),0 0 18px rgba(228,184,94,.12)}
+.tag,.notice{border-color:rgba(222,177,83,.24)}
+.eyebrow{color:#eac477;letter-spacing:.19em}
+h1,h2,h3{letter-spacing:-.035em}
+.hero{
+ position:relative;overflow:hidden;isolation:isolate;
+ min-height:440px;padding:clamp(28px,5vw,66px);
+ border-radius:26px;
+ background:
+  radial-gradient(ellipse at 78% 48%,rgba(238,184,79,.2),transparent 33%),
+  radial-gradient(ellipse at 88% 90%,rgba(139,89,29,.19),transparent 40%),
+  linear-gradient(112deg,rgba(9,8,7,.98) 0%,rgba(16,13,8,.95) 52%,rgba(28,20,9,.9) 100%);
+ box-shadow:0 24px 80px rgba(0,0,0,.5),0 0 45px rgba(211,158,57,.1),inset 0 0 0 1px rgba(239,197,111,.1);
+}
+.hero:before{
+ content:"♛";position:absolute;z-index:-1;right:7%;top:4%;
+ font-size:clamp(150px,27vw,330px);line-height:1;
+ color:rgba(238,190,95,.11);text-shadow:0 0 28px rgba(233,181,78,.2),0 0 75px rgba(233,181,78,.12);
+}
+.hero:after{
+ content:"91";position:absolute;z-index:-1;right:9%;bottom:-17%;
+ font-size:clamp(190px,32vw,390px);font-weight:900;letter-spacing:-.12em;
+ color:rgba(255,222,155,.035);-webkit-text-stroke:1px rgba(231,183,91,.12);
+}
+.hero-orb{
+ position:absolute;right:13%;top:19%;width:clamp(150px,24vw,280px);aspect-ratio:1;border-radius:50%;
+ border:1px solid rgba(234,190,103,.24);
+ background:radial-gradient(circle,rgba(241,192,93,.13),rgba(192,127,36,.035) 48%,transparent 70%);
+ box-shadow:0 0 35px rgba(225,171,67,.12),inset 0 0 38px rgba(225,171,67,.09);
+}
+.hero h1{max-width:760px;font-size:clamp(34px,5.6vw,68px);line-height:1.04;text-shadow:0 0 25px rgba(229,178,83,.13)}
+.hero h1 span{color:#edc36e;text-shadow:0 0 18px rgba(239,190,98,.38),0 0 42px rgba(217,157,52,.2)}
+.hero p{max-width:590px;color:#c4b99f;font-size:15px}
+.hero .eyebrow{font-weight:800}
+.stat strong,.price,.positive{ text-shadow:0 0 14px rgba(230,185,94,.16)}
+.chart-wrap,.chart-container{border-radius:14px;overflow:hidden}
+@media(max-width:760px){
+ .hero{min-height:390px;padding:28px 22px}
+ .hero-orb{right:-8%;top:24%;width:180px;opacity:.7}
+ .hero:before{right:-4%;top:13%;font-size:190px}
+ .hero:after{right:1%;font-size:210px}
+ .hero h1{font-size:clamp(32px,9vw,46px);max-width:100%}
+}
+
+.hero-signature{display:flex;align-items:center;gap:12px;margin-top:34px;color:#bba16c;font-size:10px;letter-spacing:.18em;font-weight:800}
+.hero-signature span{font-size:27px;color:#e9bf6a;text-shadow:0 0 18px rgba(235,185,87,.65)}
+.hero-signature i{font-style:normal;margin-left:4px;color:rgba(235,190,103,.42);font-size:18px;letter-spacing:.08em}
