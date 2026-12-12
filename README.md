@@ -36,3 +36,12 @@
 
 ## Ограничения текущей версии
 Это клиентский прототип. Нет серверной базы данных, аутентификации, серверного AI, защищённого хранения секретов, реального брокерского подключения, полного симулятора ликвидации/маржи, WebSocket-потока, новостного движка и полноценного production backtesting. Эти функции требуют отдельной архитектуры и тестирования.
+
+
+## CLUB 91 v2 additions
+- Interactive Academy learning path with locally saved lesson progress.
+- Knowledge check for basic risk calculations.
+- Practice-task counter for demo chart review.
+- Performance page with win rate, net result, profit factor and trade journal.
+- New page: `performance.html`.
+All progress and demo history remain local to the current browser. No real-money trading or guaranteed income features are included.
