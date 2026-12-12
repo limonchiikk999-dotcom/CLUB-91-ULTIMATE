@@ -164,120 +164,355 @@ function atr(c,p=14){
  out[p]=v;
  for(let i=p+1;i<c.length;i++){v=(v*(p-1)+tr[i])/p;out[i]=v;}
  return out;
-}
+   }function analyze(c){
+ if(!c||c.length<60) throw Error("Недостаточно свечей для анализа");
 
-function analyze(c){
- const cl=c.map(x=>x.close),i=c.length-1;
- const e20=ema(cl,20),e50=ema(cl,50),rs=rsi(cl),at=atr(c);
- const fast=ema(cl,12),slow=ema(cl,26);
- const macd=fast[i]-slow[i];
- const dif=fast.map((v,j)=>v===null||slow[j]===null?null:v-slow[j]);
- const sig=ema(dif.map(v=>v??0),9);
- const hist=macd-sig[i];
- const price=cl[i];
- let score=0,reasons=[];
+ const close=c.map(x=>x.close);
+ const e20=ema(close,20);
+ const e50=ema(close,50);
+ const rr=rsi(close,14);
+ const aa=atr(c,14);
+ const i=c.length-1;
 
- if(e20[i]>e50[i]){
-  score+=2;reasons.push("EMA 20 выше EMA 50: краткосрочный тренд направлен вверх.");
+ const price=close[i];
+ const fast=e20[i];
+ const slow=e50[i];
+ const rv=rr[i];
+ const av=aa[i];
+
+ let long=0,short=0,reasons=[];
+
+ if(fast>slow){
+  long+=2;
+  reasons.push("EMA 20 выше EMA 50: краткосрочный тренд восходящий.");
  }else{
-  score-=2;reasons.push("EMA 20 ниже EMA 50: краткосрочный тренд направлен вниз.");
+  short+=2;
+  reasons.push("EMA 20 ниже EMA 50: краткосрочный тренд нисходящий.");
  }
- if(price>e20[i]){
-  score++;reasons.push("Цена выше EMA 20.");
+
+ if(price>fast){
+  long++;
+  reasons.push("Цена находится выше EMA 20.");
  }else{
-  score--;reasons.push("Цена ниже EMA 20.");
+  short++;
+  reasons.push("Цена находится ниже EMA 20.");
  }
- if(rs[i]>52&&rs[i]<70){
-  score++;reasons.push("RSI подтверждает бычий импульс.");
- }else if(rs[i]<48&&rs[i]>30){
-  score--;reasons.push("RSI подтверждает слабость.");
- }else if(rs[i]>=70){
-  reasons.push("RSI в зоне перекупленности: риск отката повышен.");
- }else if(rs[i]<=30){
-  reasons.push("RSI в зоне перепроданности: возможен отскок.");
+
+ if(rv>50&&rv<70){
+  long++;
+  reasons.push("RSI подтверждает положительный импульс.");
+ }else if(rv<50&&rv>30){
+  short++;
+  reasons.push("RSI подтверждает отрицательный импульс.");
+ }else if(rv>=70){
+  reasons.push("RSI показывает возможную перекупленность.");
+ }else if(rv<=30){
+  reasons.push("RSI показывает возможную перепроданность.");
  }
- if(hist>0){
-  score++;reasons.push("MACD-гистограмма положительная.");
- }else{
-  score--;reasons.push("MACD-гистограмма отрицательная.");
- }
+
+ const direction=long>short?"LONG":short>long?"SHORT":"WAIT";
+ const confidence=Math.round(
+  Math.max(long,short)/4*100
+ );
+
+ const distance=Math.max(av*1.5,price*0.002);
+ const entry=price;
+ const sl=direction==="LONG"?entry-distance:
+  direction==="SHORT"?entry+distance:0;
+ const tp=direction==="LONG"?entry+distance*2:
+  direction==="SHORT"?entry-distance*2:0;
 
  return {
-  price,e20:e20[i],e50:e50[i],rsi:rs[i],atr:at[i],
-  macd,hist,score,
-  direction:score>=3?"LONG":score<=-3?"SHORT":"WAIT",
-  reasons
+  price,ema20:fast,ema50:slow,rsi:rv,atr:av,
+  longScore:long,shortScore:short,
+  direction,confidence,entry,sl,tp,reasons
  };
 }
 
-let chart=null,candleSeries=null,currentCandles=[],lastAnalysis=null;
-let scanTimer=null,scanBusy=false;
+let chart=null;
+let candleSeries=null;
+let currentCandles=[];
+let lastAnalysis=null;
+let chartResizeObserver=null;
+let liveSocket=null;
+let reconnectTimer=null;
+let chartRequestId=0;
+let tradeLines={entry:null,sl:null,tp:null,price:null};
+let scanTimer=null;
+let scanBusy=false;
 
 function chartMarkup(){
  return `<div class="card chart-card">
  <div class="chart-head"><div>
  <h3 id="chart-title">${symbolName(state.symbol)} · ${state.interval}</h3>
- <div class="chart-meta" id="chart-price">Загрузка котировок…</div>
+ <div class="chart-meta" id="chart-price">Загрузка котировок...</div>
  </div><div class="timeframes">
  ${["1m","5m","15m","1h","4h","1d"].map(t=>
  `<button class="chip ${t===state.interval?"active":""}" data-tf="${t}">${t}</button>`
- ).join("")}</div></div><div id="price-chart"></div></div>`;
+ ).join("")}</div></div>
+ <div id="price-chart"></div></div>`;
+}
+
+function disconnectLiveFeed(){
+ if(reconnectTimer){
+  clearTimeout(reconnectTimer);
+  reconnectTimer=null;
+ }
+ if(liveSocket){
+  liveSocket.onopen=null;
+  liveSocket.onmessage=null;
+  liveSocket.onerror=null;
+  liveSocket.onclose=null;
+  try{liveSocket.close();}catch(e){}
+  liveSocket=null;
+ }
+}
+
+function clearTradeLines(){
+ if(!candleSeries)return;
+ Object.values(tradeLines).forEach(line=>{
+  if(line){
+   try{candleSeries.removePriceLine(line);}catch(e){}
+  }
+ });
+ tradeLines={entry:null,sl:null,tp:null,price:null};
+}
+
+function drawTradeLines(){
+ if(!candleSeries)return;
+ clearTradeLines();
+
+ const position=state.positions.find(p=>p.symbol===state.symbol);
+
+ if(position){
+  tradeLines.entry=candleSeries.createPriceLine({
+   price:position.entry,color:"#d6b56d",
+   lineWidth:2,lineStyle:0,
+   axisLabelVisible:true,title:"ENTRY"
+  });
+  tradeLines.sl=candleSeries.createPriceLine({
+   price:position.sl,color:"#ff5148",
+   lineWidth:2,lineStyle:2,
+   axisLabelVisible:true,title:"STOP LOSS"
+  });
+  tradeLines.tp=candleSeries.createPriceLine({
+   price:position.tp,color:"#31d69a",
+   lineWidth:2,lineStyle:2,
+   axisLabelVisible:true,title:"TAKE PROFIT"
+  });
+ }
+
+ const price=currentCandles.at(-1)?.close;
+ if(price){
+  tradeLines.price=candleSeries.createPriceLine({
+   price,color:"#ffffff",lineWidth:1,lineStyle:2,
+   axisLabelVisible:true,title:"PRICE"
+  });
+ }
+}
+
+function updatePriceLine(price){
+ if(!candleSeries||!Number.isFinite(price))return;
+
+ if(tradeLines.price){
+  candleSeries.removePriceLine(tradeLines.price);
+ }
+
+ tradeLines.price=candleSeries.createPriceLine({
+  price,color:"#ffffff",lineWidth:1,lineStyle:2,
+  axisLabelVisible:true,title:"PRICE"
+ });
 }
 
 function initChart(c){
  const el=$("#price-chart");
  if(!el||!window.LightweightCharts)return;
- if(chart)chart.remove();
- chart=LightweightCharts.createChart(el,{
-  width:el.clientWidth,height:el.clientHeight,
-  layout:{background:{color:"#151519"},textColor:"#999"},
-  grid:{vertLines:{color:"#24242a"},horzLines:{color:"#24242a"}},
-  rightPriceScale:{borderColor:"#333"},
-  timeScale:{borderColor:"#333",timeVisible:true}
- });
- candleSeries=chart.addCandlestickSeries({
-  upColor:"#31d69a",downColor:"#ff5148",
-  borderUpColor:"#31d69a",borderDownColor:"#ff5148",
-  wickUpColor:"#31d69a",wickDownColor:"#ff5148"
- });
- candleSeries.setData(c.map(x=>({
-  time:x.time,open:x.open,high:x.high,low:x.low,close:x.close
- })));
- chart.timeScale().fitContent();
- if(window.ResizeObserver){
-  const ro=new ResizeObserver(()=>{
-   if(chart&&el.clientWidth)chart.applyOptions({width:el.clientWidth,height:el.clientHeight});
-  });
-  ro.observe(el);
+
+ if(chartResizeObserver){
+  chartResizeObserver.disconnect();
+  chartResizeObserver=null;
  }
+ clearTradeLines();
+
+ if(chart){
+  chart.remove();
+  chart=null;
+  candleSeries=null;
+ }
+
+ chart=LightweightCharts.createChart(el,{
+  width:Math.max(el.clientWidth,300),
+  height:Math.max(el.clientHeight,300),
+  layout:{
+   background:{color:"#151519"},
+   textColor:"#999"
+  },
+  grid:{
+   vertLines:{color:"#24242a"},
+   horzLines:{color:"#24242a"}
+  },
+  rightPriceScale:{borderColor:"#333"},
+  timeScale:{
+   borderColor:"#333",
+   timeVisible:true,
+   secondsVisible:false
+  },
+  crosshair:{mode:0}
+ });
+
+ candleSeries=chart.addCandlestickSeries({
+  upColor:"#31d69a",
+  downColor:"#ff5148",
+  borderUpColor:"#31d69a",
+  borderDownColor:"#ff5148",
+  wickUpColor:"#31d69a",
+  wickDownColor:"#ff5148"
+ });
+
+ candleSeries.setData(c.map(x=>({
+  time:x.time,open:x.open,
+  high:x.high,low:x.low,close:x.close
+ })));
+
+ chart.timeScale().fitContent();
+
+ if(window.ResizeObserver){
+  chartResizeObserver=new ResizeObserver(()=>{
+   if(chart&&el.clientWidth){
+    chart.applyOptions({
+     width:el.clientWidth,
+     height:Math.max(el.clientHeight,300)
+    });
+   }
+  });
+  chartResizeObserver.observe(el);
+ }
+
+ drawTradeLines();
+}
+
+function updateLiveCandle(k){
+ if(!k||!candleSeries)return;
+
+ const candle={
+  time:Math.floor(Number(k.t)/1000),
+  open:Number(k.o),
+  high:Number(k.h),
+  low:Number(k.l),
+  close:Number(k.c)
+ };
+
+ if(!Number.isFinite(candle.close)||!candle.time)return;
+
+ const last=currentCandles.at(-1);
+
+ if(last&&last.time===candle.time){
+  Object.assign(last,candle);
+ }else{
+  currentCandles.push(candle);
+  if(currentCandles.length>500)currentCandles.shift();
+ }
+
+ candleSeries.update(candle);
+
+ if(lastAnalysis)lastAnalysis.price=candle.close;
+
+ const priceBox=$("#chart-price");
+ if(priceBox)priceBox.textContent=`${money(candle.close)} · LIVE`;
+
+ updatePriceLine(candle.close);
+ checkStops(candle.close);
+}
+
+function scheduleReconnect(){
+ if(reconnectTimer||page!=="terminal")return;
+ reconnectTimer=setTimeout(()=>{
+  reconnectTimer=null;
+  connectLiveFeed();
+ },3000);
+}
+
+function connectLiveFeed(){
+ disconnectLiveFeed();
+ if(page!=="terminal")return;
+
+ const url=`wss://stream.binance.com:9443/ws/${state.symbol.toLowerCase()}@kline_${state.interval}`;
+
+ try{
+  liveSocket=new WebSocket(url);
+ }catch(e){
+  scheduleReconnect();
+  return;
+ }
+
+ liveSocket.onopen=()=>{
+  const box=$("#chart-price");
+  if(box)box.textContent+=" · LIVE CONNECTED";
+ };
+
+ liveSocket.onmessage=event=>{
+  try{
+   const data=JSON.parse(event.data);
+   if(data.k)updateLiveCandle(data.k);
+  }catch(e){}
+ };
+
+ liveSocket.onerror=()=>{
+  try{liveSocket?.close();}catch(e){}
+ };
+
+ liveSocket.onclose=()=>{
+  if(page==="terminal")scheduleReconnect();
+ };
 }
 
 async function loadChart(){
+ const requestId=++chartRequestId;
+ disconnectLiveFeed();
+
  try{
-  currentCandles=await fetchKlines();
+  const candles=await fetchKlines();
+  if(requestId!==chartRequestId)return;
+
+  currentCandles=candles;
   initChart(currentCandles);
   lastAnalysis=analyze(currentCandles);
-  $("#chart-price").textContent=
-   `${money(lastAnalysis.price)} · RSI ${fmt(lastAnalysis.rsi,1)} · ATR ${fmt(lastAnalysis.atr,2)}`;
-  $("#chart-title").textContent=`${symbolName(state.symbol)} · ${state.interval}`;
+
+  const priceBox=$("#chart-price");
+  if(priceBox){
+   priceBox.textContent=
+    `${money(lastAnalysis.price)} · RSI ${fmt(lastAnalysis.rsi,1)} · ATR ${fmt(lastAnalysis.atr,2)}`;
+  }
+
+  const title=$("#chart-title");
+  if(title)title.textContent=`${symbolName(state.symbol)} · ${state.interval}`;
+
   renderAnalysisBits();
   checkStops(lastAnalysis.price);
+
+  if(page==="terminal"){
+   drawTradeLines();
+   connectLiveFeed();
+  }
  }catch(e){
+  if(requestId!==chartRequestId)return;
   const el=$("#price-chart");
-  if(el)el.innerHTML=`<div class="empty">Не удалось загрузить котировки.<br>${e.message}<br><br>Проверь интернет или попробуй позже.</div>`;
+  if(el)el.innerHTML=
+   `<div class="empty">Не удалось загрузить котировки.<br>${e.message}</div>`;
   if($("#chart-price"))$("#chart-price").textContent="DATA UNAVAILABLE";
  }
 }
 
 function bindChart(){
- $$("[data-tf]").forEach(b=>b.onclick=()=>{
-  state.interval=b.dataset.tf;save();
-  $$("[data-tf]").forEach(x=>x.classList.toggle("active",x===b));
-  loadChart();
+ $$("[data-tf]").forEach(b=>{
+  b.onclick=()=>{
+   state.interval=b.dataset.tf;
+   save();
+   $$("[data-tf]").forEach(x=>x.classList.toggle("active",x===b));
+   loadChart();
+  };
  });
-}
-
-function analysisCard(a){
+}function analysisCard(a){
  return `<div class="card"><div class="card-title">
  AI CORE · RULE-BASED MODEL <span class="tag warn">NOT LLM</span>
  </div><div class="signal-box">
@@ -315,51 +550,91 @@ function openDemo(){
  const qty=Number($("#trade-qty")?.value||0);
  const slp=Number($("#trade-sl")?.value||1);
  const tpp=Number($("#trade-tp")?.value||2);
+
  if(!entry||!qty||qty<=0||!Number.isFinite(qty)){
   alert("Укажи корректный объём.");return;
  }
- if(slp<=0||tpp<=0){alert("SL и TP должны быть больше нуля.");return;}
+ if(slp<=0||tpp<=0){
+  alert("SL и TP должны быть больше нуля.");return;
+ }
+
+ if(state.positions.some(p=>p.symbol===state.symbol)){
+  alert("Для этого инструмента уже есть открытая демо-позиция.");
+  return;
+ }
+
  const s=calcSetup(side,entry,slp,tpp);
  const margin=qty*entry;
- if(margin>state.balance){alert("Недостаточно демо-баланса.");return;}
+
+ if(margin>state.balance){
+  alert("Недостаточно демо-баланса.");return;
+ }
+
  const pos={
   id:Date.now(),symbol:state.symbol,side,qty,entry,
   sl:s.sl,tp:s.tp,opened:new Date().toISOString(),
   margin,fee:0
  };
+
  state.balance-=margin;
  state.positions.unshift(pos);
- save();render();
+ save();
+ render();
 }
 
-function closeDemo(id,price=null,reason="MANUAL"){
+function closeDemo(id,price=null,reason="MANUAL",shouldRender=true){
  const i=state.positions.findIndex(p=>p.id===id);
  if(i<0)return;
+
  const p=state.positions[i];
- const exit=price||lastAnalysis?.price||p.entry;
+ const exit=Number(price)||lastAnalysis?.price||p.entry;
  const pnl=(exit-p.entry)*p.qty*(p.side==="LONG"?1:-1);
  const fee=(p.entry*p.qty+exit*p.qty)*0.0005;
  const net=pnl-fee;
+
  state.balance+=p.margin+net;
- state.history.unshift({...p,exit,pnl,fee,net,reason,closed:new Date().toISOString()});
+ state.history.unshift({
+  ...p,exit,pnl,fee,net,reason,
+  closed:new Date().toISOString()
+ });
  state.positions.splice(i,1);
- save();render();
+
+ save();
+
+ if(shouldRender){
+  render();
+ }else{
+  drawTradeLines();
+ }
 }
 
 function checkStops(price){
- if(!price||!state.positions.length)return;
+ if(!Number.isFinite(Number(price))||!state.positions.length)return;
+
  const hits=state.positions.filter(p=>
-  p.side==="LONG"?(price<=p.sl||price>=p.tp):(price>=p.sl||price<=p.tp)
+  p.side==="LONG"
+   ?(price<=p.sl||price>=p.tp)
+   :(price>=p.sl||price<=p.tp)
  );
+
+ if(!hits.length)return;
+
  hits.forEach(p=>{
   const reason=p.side==="LONG"
    ?(price<=p.sl?"STOP LOSS":"TAKE PROFIT")
    :(price>=p.sl?"STOP LOSS":"TAKE PROFIT");
-  closeDemo(p.id,price,reason);
+
+  closeDemo(p.id,price,reason,false);
  });
+
+ render();
 }
- function positionsTable(){
- if(!state.positions.length)return `<div class="empty">Открытых демо-позиций пока нет.</div>`;
+
+function positionsTable(){
+ if(!state.positions.length){
+  return `<div class="empty">Открытых демо-позиций пока нет.</div>`;
+ }
+
  return `<div class="table-wrap"><table><thead><tr>
  <th>ИНСТРУМЕНТ</th><th>НАПРАВЛЕНИЕ</th><th>ВХОД</th>
  <th>ОБЪЁМ</th><th>SL / TP</th><th>ДЕЙСТВИЕ</th>
@@ -373,7 +648,10 @@ function checkStops(price){
 }
 
 function historyTable(){
- if(!state.history.length)return `<div class="empty">История появится после закрытия позиции.</div>`;
+ if(!state.history.length){
+  return `<div class="empty">История появится после закрытия позиции.</div>`;
+ }
+
  return `<div class="table-wrap"><table><thead><tr>
  <th>ИНСТРУМЕНТ</th><th>СТОРОНА</th><th>ВХОД → ВЫХОД</th>
  <th>NET P&L</th><th>ПРИЧИНА</th>
@@ -413,7 +691,7 @@ const lessons=[
  {
   title:"Торговый журнал",
   level:"ANALYST",
-  body:"Записывай причину входа, состояние рынка, соблюдение плана, результат после комиссий и вывод. Журнал помогает обнаруживать повторяющиеся ошибки, которые память человека обычно заботливо прячет.",
+  body:"Записывай причину входа, состояние рынка, соблюдение плана, результат после комиссий и вывод. Журнал помогает обнаруживать повторяющиеся ошибки.",
   task:"После демо-сделки запиши, почему ты её открыл, соблюдал ли план и что можно улучшить."
  },
  {
@@ -422,18 +700,17 @@ const lessons=[
   body:"Бэктест проверяет правила стратегии на исторических данных. Не используй будущие данные при принятии решений. Разделяй период настройки и независимый тест. Учитывай комиссии, спред и проскальзывание.",
   task:"Запусти учебный EMA-бэктест на нескольких таймфреймах. Сравни результаты, но не считай их обещанием будущей доходности."
  }
-];
-
-function academyMarkup(){
+];function academyMarkup(){
  const done=state.academy.completed||[];
  const percent=Math.round(done.length/lessons.length*100);
+
  return head("academy","Обучение, практика и проверка понимания рынка.")+
  `<div class="card academy-progress">
  <div class="card-title">ТВОЙ ПРОГРЕСС</div>
  <div class="grid three">
  ${stat("УРОКИ",`${done.length}/${lessons.length}`,"Завершено")}
  ${stat("ПРОГРЕСС",`${percent}%`,"Учебная программа")}
- ${stat("ПРАКТИКА",state.academy.practice,"Отмечено упражнений")}
+ ${stat("ПРАКТИКА",state.academy.practice,"Упражнений")}
  </div>
  <div class="progress-track"><div class="progress-fill" style="width:${percent}%"></div></div>
  </div>
@@ -446,8 +723,7 @@ function academyMarkup(){
  <div class="lesson-task"><b>ПРАКТИКА</b><p>${l.task}</p></div>
  <button class="btn ${done.includes(i)?"secondary":""}" data-lesson="${i}">
  ${done.includes(i)?"Урок пройден ✓":"Отметить урок пройденным"}
- </button>
- </article>`).join("")}
+ </button></article>`).join("")}
  </div>
  <div class="card quiz-card">
  <div class="eyebrow">KNOWLEDGE CHECK</div>
@@ -461,8 +737,7 @@ function academyMarkup(){
  <button class="btn" id="academy-quiz">Проверить ответ</button>
  <div id="quiz-result" class="sub" style="margin-top:12px">
  Лучший результат: ${state.academy.quizBest||0}%
- </div>
- </div>`;
+ </div></div>`;
 }
 
 function performanceMarkup(){
@@ -475,6 +750,7 @@ function performanceMarkup(){
  const winRate=h.length?wins/h.length*100:0;
  const pf=grossLoss?grossWin/grossLoss:(grossWin?Infinity:0);
  const openRisk=state.positions.reduce((a,p)=>a+Math.abs(p.entry-p.sl)*p.qty,0);
+
  return head("performance","Статистика демо-результатов и контроль дисциплины.")+
  `<div class="grid stats">
  ${stat("NET P&L",money(net),"После оценочных комиссий",net>=0?"up":"down")}
@@ -487,18 +763,15 @@ function performanceMarkup(){
  ${stat("LOSSES",losses,"Неприбыльные","down")}
  ${stat("OPEN RISK",money(openRisk),"До уровней стопа")}
  </div>
- <div class="card">
- <h3>Последние результаты</h3>
- <div style="margin-top:12px">${historyTable()}</div>
- </div>
- <div class="card" style="margin-top:14px">
- <h3>Контроль дисциплины</h3>
+ <div class="card"><h3>Последние результаты</h3>
+ <div style="margin-top:12px">${historyTable()}</div></div>
+ <div class="card" style="margin-top:14px"><h3>Контроль дисциплины</h3>
  <div class="list-row"><span>Используй заранее заданный стоп</span><b>Обязательно</b></div>
  <div class="list-row"><span>Не увеличивай риск после убытка</span><b>Обязательно</b></div>
  <div class="list-row"><span>Проверяй комиссии и исполнение</span><b>Обязательно</b></div>
  <div class="notice" style="margin-top:12px">
  Статистика рассчитана по локальной истории демо-терминала.
- Она не подтверждает прибыльность стратегии и не предсказывает будущие результаты.
+ Она не подтверждает прибыльность стратегии.
  </div></div>`;
 }
 
@@ -510,8 +783,10 @@ function render(){
   <div class="eyebrow">♛ CLUB 91 · GOLDEN DYNASTY NEON</div>
   <h1>TRADE WITH<br><span>INTELLIGENCE.</span><br>RULE YOUR RISK.</h1>
   <p>Премиальная аналитическая платформа: рыночные данные, объяснимый AI Core, торговые сценарии и демо-терминал в единой системе.</p>
-  <div class="hero-actions"><a class="btn" href="terminal.html">Войти в терминал ↗</a>
-  <a class="btn secondary" href="ai.html">Открыть AI Core</a></div>
+  <div class="hero-actions">
+  <a class="btn" href="terminal.html">Войти в терминал ↗</a>
+  <a class="btn secondary" href="ai.html">Открыть AI Core</a>
+  </div>
   <div class="hero-signature"><span>♛</span><b>THE MARKET IS YOUR KINGDOM</b><i>91</i></div></div>
   <div class="grid stats">
   ${stat("DEMO BALANCE",money(state.balance),"Virtual funds")}
@@ -520,7 +795,7 @@ function render(){
   ${stat("RISK MODE","1%","Учебный ориентир")}
   </div>
   <div class="grid three">
-  <div class="card"><h3>AI Core</h3><p class="sub">EMA, RSI, ATR и MACD с объяснением факторов.</p><a class="accent" href="ai.html">Перейти к анализу →</a></div>
+  <div class="card"><h3>AI Core</h3><p class="sub">EMA, RSI и ATR с объяснением факторов.</p><a class="accent" href="ai.html">Перейти к анализу →</a></div>
   <div class="card"><h3>Trading Terminal</h3><p class="sub">График, сценарий и демо-исполнение.</p><a class="accent" href="terminal.html">Перейти к сделкам →</a></div>
   <div class="card"><h3>Academy</h3><p class="sub">Уроки, практика и тест знаний.</p><a class="accent" href="academy.html">Начать обучение →</a></div>
   </div>`;
@@ -573,16 +848,10 @@ function render(){
   <div class="scan-items">
   <div class="list-row"><span>RSI / Momentum</span><b id="scan-rsi">ОЖИДАНИЕ</b></div>
   <div class="list-row"><span>EMA 20 / 50</span><b id="scan-ema">ОЖИДАНИЕ</b></div>
-  <div class="list-row"><span>ATR / MACD</span><b id="scan-vol">ОЖИДАНИЕ</b></div>
-  </div>
-  <button class="btn" id="run-scan">Запустить AI Scan</button>
+  <div class="list-row"><span>ATR / Volatility</span><b id="scan-vol">ОЖИДАНИЕ</b></div>
+  </div><button class="btn" id="run-scan">Запустить AI Scan</button>
   <div class="sub" id="scan-status">Сканирование ещё не запускалось.</div>
-  </div><div id="analysis-result" style="margin-top:14px"></div></div></div>
-  <div class="grid three" style="margin-top:14px">
-  ${stat("MODEL","EMA / RSI / ATR","Rule-based")}
-  ${stat("DECISION","LONG / SHORT / WAIT","No forced signal")}
-  ${stat("DATA","Public market APIs","No private keys")}
-  </div>`;
+  </div><div id="analysis-result" style="margin-top:14px"></div></div></div>`;
  }
 
  if(page==="markets"){
@@ -600,7 +869,7 @@ function render(){
  if(page==="signals"){
   html=head(page,"Сигналы рассчитываются по последним загруженным свечам.")+
   `<div class="grid stats">
-  ${stat("SIGNAL TYPE","RULE-BASED","EMA / RSI / MACD")}
+  ${stat("SIGNAL TYPE","RULE-BASED","EMA / RSI / ATR")}
   ${stat("TIMEFRAME",state.interval,"Current")}
   ${stat("SYMBOL",symbolName(state.symbol),"Selected")}
   ${stat("EXECUTION","MANUAL DEMO","No auto-trading")}
@@ -624,7 +893,8 @@ function render(){
 
  if(page==="academy")html=academyMarkup();
  if(page==="performance")html=performanceMarkup();
-  if(page==="backtest"){
+
+ if(page==="backtest"){
   html=head(page,"Учебный тест простой EMA-стратегии на исторических свечах.")+
   `<div class="notice">Упрощённая модель. Комиссии и проскальзывание не моделируются полностью. Результат не предсказывает будущую доходность.</div>
   <div class="card"><div class="form-grid">
@@ -672,11 +942,16 @@ function render(){
    }
   };
  }
-}
-
-function bindCommon(){
+}function bindCommon(){
  $("#trade-symbol")?.addEventListener("change",e=>{
-  state.symbol=e.target.value;save();loadChart();
+  state.symbol=e.target.value;
+  save();
+  loadChart();
+ });
+
+ $("#trade-symbol")?.addEventListener("change",()=>{
+  const title=$("#chart-title");
+  if(title)title.textContent=`${symbolName(state.symbol)} · ${state.interval}`;
  });
 }
 
@@ -686,75 +961,179 @@ function bindTerminal(){
 
 function bindPositionButtons(){
  $$("[data-close]").forEach(b=>{
-  b.onclick=()=>closeDemo(Number(b.dataset.close));
+  b.onclick=()=>{
+   closeDemo(Number(b.dataset.close));
+  };
  });
 }
 
 async function loadMarkets(){
  const box=$("#market-list");
  if(!box)return;
- let rows=[];
- for(const s of state.watch){
+
+ box.innerHTML=`<div class="empty">Загрузка котировок...</div>`;
+
+ const rows=await Promise.all(state.watch.map(async s=>{
   try{
    const c=await fetchKlines(s,"15m",3);
-   const last=c.at(-1),prev=c.at(-2);
+   if(c.length<2)throw Error("Недостаточно данных");
+
+   const last=c.at(-1);
+   const prev=c.at(-2);
    const chg=(last.close-prev.close)/prev.close*100;
-   rows.push(`<div class="market-row">
-   <div><div class="symbol">${symbolName(s)}</div><div class="sub">Spot · Public feed</div></div>
-   <div class="price">${money(last.close)}
-   <div class="${chg>=0?"positive":"negative"}">${chg>=0?"+":""}${fmt(chg,2)}%</div>
-   </div></div>`);
-  }catch{
-   rows.push(`<div class="market-row"><div class="symbol">${symbolName(s)}</div>
-   <span class="tag warn">DATA UNAVAILABLE</span></div>`);
+
+   return `<div class="market-row">
+    <div>
+     <div class="symbol">${symbolName(s)}</div>
+     <div class="sub">Spot · Public feed</div>
+    </div>
+    <div class="price">
+     ${money(last.close)}
+     <div class="${chg>=0?"positive":"negative"}">
+      ${chg>=0?"+":""}${fmt(chg,2)}%
+     </div>
+    </div>
+    <button class="btn secondary" data-market="${s}">Открыть</button>
+   </div>`;
+  }catch(e){
+   return `<div class="market-row">
+    <div class="symbol">${symbolName(s)}</div>
+    <span class="tag warn">DATA UNAVAILABLE</span>
+   </div>`;
   }
- }
+ }));
+
  box.innerHTML=rows.join("");
+
+ $$("[data-market]").forEach(b=>{
+  b.onclick=()=>{
+   state.symbol=b.dataset.market;
+   save();
+   location.href="terminal.html";
+  };
+ });
 }
 
 async function runBacktest(){
- const sym=$("#bt-symbol").value;
- const tf=$("#bt-tf").value;
+ const sym=$("#bt-symbol")?.value||"BTCUSDT";
+ const tf=$("#bt-tf")?.value||"15m";
  const box=$("#bt-result");
+
+ if(!box)return;
+
  box.className="empty";
- box.textContent="Загружаем исторические свечи…";
+ box.textContent="Загружаем исторические свечи...";
 
  try{
   const c=await fetchKlines(sym,tf,300);
+
+  if(c.length<60){
+   throw Error("Недостаточно исторических свечей");
+  }
+
   const cl=c.map(x=>x.close);
-  const e1=ema(cl,20),e2=ema(cl,50);
-  let pos=0,entry=0,trades=[];
+  const e1=ema(cl,20);
+  const e2=ema(cl,50);
+
+  let pos=0;
+  let entry=0;
+  let trades=[];
 
   for(let i=51;i<c.length;i++){
    const up=e1[i]>e2[i]&&e1[i-1]<=e2[i-1];
    const down=e1[i]<e2[i]&&e1[i-1]>=e2[i-1];
-   if(!pos&&up){pos=1;entry=cl[i];}
-   else if(pos&&down){trades.push((cl[i]-entry)/entry);pos=0;}
+
+   if(!pos&&up){
+    pos=1;
+    entry=cl[i];
+   }else if(pos&&down){
+    trades.push((cl[i]-entry)/entry);
+    pos=0;
+   }
   }
 
-  if(pos)trades.push((cl.at(-1)-entry)/entry);
+  if(pos){
+   trades.push((cl.at(-1)-entry)/entry);
+  }
 
   const wins=trades.filter(x=>x>0).length;
+  const losses=trades.filter(x=>x<=0).length;
   const ret=trades.reduce((a,b)=>a+b,0)*100;
   const win=trades.length?wins/trades.length*100:0;
 
   box.className="";
-  box.innerHTML=`<div class="grid three">
-  ${stat("CLOSED TRADES",trades.length,"EMA 20/50 cross")}
-  ${stat("WIN RATE",fmt(win,1)+"%","Historical sample")}
-  ${stat("SIMPLE RETURN",fmt(ret,2)+"%","Before costs",ret>=0?"up":"down")}
-  </div><p class="sub" style="margin-top:12px">
-  Период: ${new Date(c[0].time*1000).toLocaleString()} —
-  ${new Date(c.at(-1).time*1000).toLocaleString()}.
-  Условное исполнение по close. Комиссии и проскальзывание не моделируются.
-  </p>`;
+  box.innerHTML=`
+   <div class="grid three">
+    ${stat("CLOSED TRADES",trades.length,"EMA 20/50 cross")}
+    ${stat("WIN RATE",fmt(win,1)+"%","Historical sample")}
+    ${stat("SIMPLE RETURN",fmt(ret,2)+"%","Before costs",ret>=0?"up":"down")}
+   </div>
+   <div class="list-row">
+    <span>Прибыльные сделки</span><b class="positive">${wins}</b>
+   </div>
+   <div class="list-row">
+    <span>Неприбыльные сделки</span><b class="negative">${losses}</b>
+   </div>
+   <p class="sub" style="margin-top:12px">
+    Период: ${new Date(c[0].time*1000).toLocaleString()} —
+    ${new Date(c.at(-1).time*1000).toLocaleString()}.
+    Условное исполнение по цене закрытия свечи.
+    Комиссии и проскальзывание не моделируются.
+   </p>`;
  }catch(e){
+  box.className="empty";
   box.textContent="Бэктест не выполнен: "+e.message;
  }
 }
 
 function bindBacktest(){
  $("#run-backtest")?.addEventListener("click",runBacktest);
+}// Исправленная карточка AI Core.
+// Использует реальные поля, которые возвращает analyze().
+function analysisCard(a){
+ const score=
+  a.direction==="LONG"?a.longScore:
+  a.direction==="SHORT"?a.shortScore:0;
+
+ return `
+ <div class="card">
+  <div class="card-title">
+   AI CORE · RULE-BASED MODEL
+   <span class="tag warn">NOT LLM</span>
+  </div>
+
+  <div class="signal-box">
+   <div class="sub">ТЕКУЩАЯ ОЦЕНКА</div>
+   <div class="signal-main ${a.direction.toLowerCase()}">
+    ${a.direction}
+   </div>
+   <div class="sub">
+    Условный score: ${score}/4 · не вероятность успеха
+   </div>
+  </div>
+
+  <div class="grid three">
+   ${stat("RSI 14",fmt(a.rsi,1),"Momentum")}
+   ${stat("EMA 20",fmt(a.ema20,2),"Short trend")}
+   ${stat("ATR 14",fmt(a.atr,2),"Volatility")}
+  </div>
+
+  <div class="panel-label">ПОЧЕМУ МОДЕЛЬ ВЫБРАЛА ЭТО</div>
+
+  ${
+   a.reasons.map(x=>`
+    <div class="list-row">
+     <span>${x}</span>
+     <span class="tag">DATA</span>
+    </div>
+   `).join("")
+  }
+
+  <div class="notice">
+   Анализ основан на EMA, RSI и ATR.
+   Это учебная модель, а не гарантия направления рынка.
+  </div>
+ </div>`;
 }
 
 function bindAcademy(){
@@ -762,28 +1141,38 @@ function bindAcademy(){
   btn.onclick=()=>{
    const id=Number(btn.dataset.lesson);
    const done=state.academy.completed;
+
    if(done.includes(id)){
     state.academy.completed=done.filter(x=>x!==id);
    }else{
     state.academy.completed=[...done,id];
    }
-   save();render();
+
+   save();
+   render();
   };
  });
 
  $("#academy-quiz")?.addEventListener("click",()=>{
   const answer=$('input[name="academy-quiz"]:checked');
   const result=$("#quiz-result");
+
+  if(!result)return;
+
   if(!answer){
    result.textContent="Сначала выбери ответ.";
    return;
   }
+
   if(answer.value==="b"){
    state.academy.quizBest=100;
-   result.textContent="Верно! Размер позиции зависит от допустимого риска и расстояния до стопа.";
+   result.textContent=
+    "Верно! Размер позиции зависит от допустимого риска и расстояния до стопа.";
   }else{
-   result.textContent="Не совсем. Подумай о денежном риске и расстоянии до стопа.";
+   result.textContent=
+    "Неверно. Учитывай денежный риск и расстояние до стопа.";
   }
+
   save();
  });
 }
@@ -794,8 +1183,13 @@ function bindScan(){
 
  btn.onclick=()=>{
   if(scanBusy)return;
+
   if(!lastAnalysis){
-   $("#scan-status").textContent="Нет данных для анализа. Проверь подключение котировок.";
+   const status=$("#scan-status");
+   if(status){
+    status.textContent=
+     "Нет данных для анализа. Проверь подключение котировок.";
+   }
    return;
   }
 
@@ -810,58 +1204,76 @@ function bindScan(){
   const emaLabel=$("#scan-ema");
   const volLabel=$("#scan-vol");
 
-  [rsiLabel,emaLabel,volLabel].forEach(x=>x.textContent="ПРОВЕРКА");
+  [rsiLabel,emaLabel,volLabel].forEach(x=>{
+   if(x)x.textContent="ПРОВЕРКА";
+  });
+
   let progress=0;
 
   if(scanTimer)clearInterval(scanTimer);
 
   scanTimer=setInterval(()=>{
    progress=Math.min(100,progress+5);
-   percent.textContent=progress+"%";
-   if(ring)ring.style.setProperty("--scan-progress",progress+"%");
 
-   if(progress>=30){
+   if(percent)percent.textContent=progress+"%";
+
+   if(ring){
+    ring.style.setProperty(
+     "--scan-progress",
+     progress+"%"
+    );
+   }
+
+   if(progress>=30&&rsiLabel){
     rsiLabel.textContent="ГОТОВО";
    }
-   if(progress>=60){
+
+   if(progress>=60&&emaLabel){
     emaLabel.textContent="ГОТОВО";
    }
-   if(progress>=85){
+
+   if(progress>=85&&volLabel){
     volLabel.textContent="ГОТОВО";
    }
 
-   status.textContent=progress<100
-    ?"Проверка индикаторов и рыночных условий…"
-    :"Проверка завершена.";
+   if(status){
+    status.textContent=
+     progress<100
+      ?"Проверка индикаторов и рыночных условий…"
+      :"Проверка завершена.";
+   }
 
    if(progress>=100){
     clearInterval(scanTimer);
     scanTimer=null;
     scanBusy=false;
+
     btn.disabled=false;
     btn.textContent="Повторить AI Scan";
+
     renderAnalysisBits();
+
     const result=$("#analysis-result");
-    if(result)result.scrollIntoView({behavior:"smooth",block:"start"});
+
+    if(result){
+     result.scrollIntoView({
+      behavior:"smooth",
+      block:"start"
+     });
+    }
    }
   },120);
  };
-}
+}// =====================================================
+// START CLUB 91 ULTIMATE
+// =====================================================
 
+// Запуск интерфейса и подключение нужных обработчиков.
 render();
 
-// Проверка SL/TP на текущей странице терминала.
-// Проверка выполняется по новым загруженным свечам, пока страница открыта.
-if(page==="terminal"){
- setInterval(async()=>{
-  if(!state.positions.length)return;
-  try{
-   const c=await fetchKlines(state.symbol,state.interval,2);
-   if(c.length)checkStops(c.at(-1).close);
-  }catch(e){
-   // Если источник данных недоступен, позиция остаётся открытой.
-  }
- },15000);
-}
+// WebSocket самостоятельно обновляет цену и проверяет
+// автоматическое закрытие демо-позиций по SL/TP.
+// Старый REST-таймер здесь намеренно не используется.
 
+// Закрываем основную функцию приложения.
 })();
