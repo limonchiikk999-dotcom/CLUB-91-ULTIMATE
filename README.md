@@ -45,3 +45,5 @@
 - Performance page with win rate, net result, profit factor and trade journal.
 - New page: `performance.html`.
 All progress and demo history remain local to the current browser. No real-money trading or guaranteed income features are included.
+
+- AI Core: staged scan animation with a central completion ring and RSI / EMA / ATR+MACD progress indicators. Percentages represent scan completion, not trade success probability.
