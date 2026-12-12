@@ -1326,3 +1326,186 @@ select:focus-visible {
     transition-duration: .01ms !important;
   }
      }
+
+/* =====================================================
+   CLUB 91 — FULL WIDTH AI CORE UPDATE
+   WIDE DESKTOP / RESPONSIVE MOBILE
+===================================================== */
+
+/* Общая ширина сайта */
+
+html,
+body,
+#app,
+.shell,
+.main {
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+}
+
+.content {
+    width: 100%;
+    max-width: none !important;
+    margin: 0;
+    padding: 30px clamp(16px, 2.5vw, 42px);
+}
+
+/* AI CORE: широкие основные панели */
+
+body[data-page="ai"] .content {
+    width: 100%;
+    max-width: none !important;
+}
+
+body[data-page="ai"] .scan-card,
+body[data-page="ai"] .chart-card {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+}
+
+/* Scanner на всю строку */
+
+body[data-page="ai"] .scan-card {
+    grid-column: 1 / -1;
+}
+
+/* График на всю строку */
+
+body[data-page="ai"] .chart-card {
+    grid-column: 1 / -1;
+    padding: 22px;
+}
+
+/* Аналитические показатели */
+
+body[data-page="ai"] .grid.three {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    width: 100%;
+}
+
+/* График */
+
+body[data-page="ai"] #price-chart {
+    width: 100%;
+    height: 480px;
+    min-height: 350px;
+}
+
+/* Карточки не сжимаются */
+
+body[data-page="ai"] .card,
+body[data-page="ai"] .scan-card {
+    min-width: 0;
+    box-sizing: border-box;
+}
+
+/* Убираем искусственные ограничения */
+
+body[data-page="ai"] .grid,
+body[data-page="ai"] .grid.stats {
+    width: 100%;
+    max-width: none;
+}
+
+/* Широкие экраны */
+
+@media (min-width: 1200px) {
+    body[data-page="ai"] .content {
+        padding: 35px 38px;
+    }
+
+    body[data-page="ai"] #price-chart {
+        height: 520px;
+    }
+}
+
+/* Планшеты */
+
+@media (min-width: 761px) and (max-width: 1100px) {
+    body[data-page="ai"] .content {
+        padding: 22px 18px;
+    }
+
+    body[data-page="ai"] #price-chart {
+        height: 400px;
+    }
+}
+
+/* Телефоны */
+
+@media (max-width: 760px) {
+    body[data-page="ai"] .content {
+        padding: 16px 12px;
+    }
+
+    body[data-page="ai"] .scan-card,
+    body[data-page="ai"] .chart-card {
+        grid-column: 1 / -1;
+        width: 100%;
+        padding: 15px;
+    }
+
+    body[data-page="ai"] .grid,
+    body[data-page="ai"] .grid.three,
+    body[data-page="ai"] .grid.stats {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        width: 100%;
+    }
+
+    body[data-page="ai"] #price-chart {
+        width: 100%;
+        height: 340px;
+        min-height: 280px;
+    }
+
+    body[data-page="ai"] .chart-head {
+        width: 100%;
+    }
+
+    body[data-page="ai"] .timeframes {
+        width: 100%;
+    }
+
+    body[data-page="ai"] .chip {
+        flex: 1;
+    }
+}
+
+/* Маленькие телефоны */
+
+@media (max-width: 390px) {
+    body[data-page="ai"] .content {
+        padding: 12px 9px;
+    }
+
+    body[data-page="ai"] .scan-card,
+    body[data-page="ai"] .chart-card {
+        padding: 12px;
+    }
+
+    body[data-page="ai"] #price-chart {
+        height: 290px;
+        min-height: 250px;
+    }
+}
+
+/* Защита от горизонтального переполнения */
+
+body[data-page="ai"] *,
+body[data-page="ai"] *::before,
+body[data-page="ai"] *::after {
+    box-sizing: border-box;
+}
+
+body[data-page="ai"] .main {
+    min-width: 0;
+}
+
+body[data-page="ai"] .card,
+body[data-page="ai"] .scan-card,
+body[data-page="ai"] .chart-card {
+    overflow-wrap: anywhere;
+}
+
