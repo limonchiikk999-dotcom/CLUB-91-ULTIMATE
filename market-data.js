@@ -11,7 +11,7 @@ function mark(source,ok,error){
  if(ok){h.lastSuccess=Date.now();h.lastError=null;}
  else h.lastError=String(error?.message||error||"Unknown error").slice(0,180);
 }
-async function requestJson(url,source,{timeoutMs=6500,retries=0}={}){
+async function requestJson(url,source,{timeoutMs=6500,retries=1}={}){
  const key=url;
  if(inflight.has(key))return inflight.get(key);
  const task=(async()=>{
