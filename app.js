@@ -1318,7 +1318,7 @@ function bindScan(){
  const launch=$("#ai-launch-card"),entry=$("#ai-entry-screen"),resultView=$("#ai-result-view");
  const showResult=()=>{
   if(launch)launch.hidden=true;
-  if(entry)entry.classList.add("ai-entry-complete");
+  if(entry)entry.hidden=true;
   if(resultView){
    resultView.hidden=false;
    requestAnimationFrame(()=>resultView.classList.add("is-visible"));
@@ -1400,7 +1400,7 @@ function bindScan(){
  $("#ai-run-again")?.addEventListener("click",()=>{
   if(resultView)resultView.hidden=true;
   if(launch)launch.hidden=false;
-  if(entry)entry.classList.remove("ai-entry-complete");
+  if(entry)entry.hidden=false;
   if($("#scan-status"))$("#scan-status").textContent="Готов к повторной проверке свежих данных.";
   run();
  });
