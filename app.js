@@ -918,13 +918,13 @@ function render(){
     <div class="royal-emblem-halo"></div><div class="royal-emblem-orbit orbit-a"></div><div class="royal-emblem-orbit orbit-b"></div>
     <div class="royal-emblem">
      <div class="emblem-top">CLUB 91 · THE DYNASTY</div>
-     <svg viewBox="0 0 420 420" role="img" aria-label="Золотая эмблема пантеры">
+     <svg class="royal-panther-svg" viewBox="0 0 420 420" role="img" aria-label="Анимированная золотая пантера CLUB 91">
       <defs><linearGradient id="pantherGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b8"/><stop offset=".38" stop-color="#e6bd68"/><stop offset=".72" stop-color="#9d6c28"/><stop offset="1" stop-color="#f8df9b"/></linearGradient><filter id="pantherGlow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
       <circle cx="210" cy="210" r="177" fill="none" stroke="#c99b4c" stroke-opacity=".48" stroke-width="1"/>
       <circle cx="210" cy="210" r="162" fill="none" stroke="#e9c879" stroke-opacity=".35" stroke-dasharray="2 8"/>
-      <path d="M119 126 86 75l75 25q49-25 98 0l75-25-33 53q24 42 13 102-11 65-104 112-93-47-104-112-11-60 13-102Z" fill="#100d08" stroke="url(#pantherGold)" stroke-width="5" filter="url(#pantherGlow)"/>
+      <path class="panther-tail" d="M286 300 C350 324 372 284 349 261 C334 246 319 260 327 272" fill="none" stroke="url(#pantherGold)" stroke-width="12" stroke-linecap="round" filter="url(#pantherGlow)"/><path class="panther-head" d="M119 126 86 75l75 25q49-25 98 0l75-25-33 53q24 42 13 102-11 65-104 112-93-47-104-112-11-60 13-102Z" fill="#100d08" stroke="url(#pantherGold)" stroke-width="5" filter="url(#pantherGlow)"/>
       <path d="m125 139-22-35 47 17m145 18 22-35-47 17" fill="none" stroke="url(#pantherGold)" stroke-width="7" stroke-linecap="round"/>
-      <path d="M139 176q31-31 67 0-30 30-67 0Zm75 0q36-31 67 0-36 30-67 0Z" fill="#eac66e"/>
+      <path class="panther-eyes" d="M139 176q31-31 67 0-30 30-67 0Zm75 0q36-31 67 0-36 30-67 0Z" fill="#eac66e"/>
       <path d="m152 178 29 1m58-1 29 1" stroke="#100d08" stroke-width="7" stroke-linecap="round"/>
       <path d="M185 222q25-20 50 0l-25 21Z" fill="url(#pantherGold)"/>
       <path d="M210 244v28m-42-10q42 27 84 0m-96-23q-22 8-34-4m172 4q22 8 34-4" fill="none" stroke="url(#pantherGold)" stroke-width="4" stroke-linecap="round"/>
