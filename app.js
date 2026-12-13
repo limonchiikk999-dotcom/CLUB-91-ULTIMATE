@@ -1294,47 +1294,112 @@ function bindAcademy(){
 function bindScan(){
  const btn=$("#run-scan");
  if(!btn)return;
- btn.onclick=()=>{
+
+ btn.onclick=async()=>{
   if(scanBusy)return;
-  if(!lastAnalysis){
-   const status=$("#scan-status");
-   if(status)status.textContent="Нет данных для анализа. Проверь подключение котировок.";
-   return;
-  }
   scanBusy=true;
   btn.disabled=true;
-  btn.textContent="АНАЛИЗИРУЕМ РЫНОК…";
-  const percent=$("#scan-percent"),ring=$("#scan-ring"),status=$("#scan-status");
-  const grade=$("#scan-grade");
+  btn.textContent="ПОДКЛЮЧАЕМСЯ К РЫНКУ…";
+
+  const percent=$("#scan-percent"),ring=$("#scan-ring");
+  const status=$("#scan-status"),grade=$("#scan-grade");
   const labels=[$("#scan-rsi"),$("#scan-ema"),$("#scan-vol"),$("#scan-htf")];
-  labels.forEach(x=>{if(x)x.textContent="ПРОВЕРКА";});
-  if(grade)grade.textContent="СКАНИРОВАНИЕ РЫНОЧНЫХ ФАКТОРОВ";
-  let progress=0;
-  if(scanTimer)clearInterval(scanTimer);
-  scanTimer=setInterval(()=>{
-   progress=Math.min(100,progress+4);
-   if(percent)percent.textContent=progress+"%";
-   if(ring)ring.style.setProperty("--scan-progress",progress+"%");
-   if(progress>=28&&labels[0])labels[0].textContent="ГОТОВО";
-   if(progress>=58&&labels[1])labels[1].textContent="ГОТОВО";
-   if(progress>=76&&labels[2])labels[2].textContent="ГОТОВО";
-   if(progress>=92&&labels[3])labels[3].textContent=lastAnalysis.factors.some(f=>f.name==="Старший таймфрейм")?"ГОТОВО":"НЕТ ДАННЫХ";
-   if(status)status.textContent=progress<100?"Проверка закрытых свечей, тренда, импульса и объёма…":"Расчёт итоговой оценки…";
-   if(progress>=100){
-    clearInterval(scanTimer);scanTimer=null;scanBusy=false;
-    const a=lastAnalysis;
-    const score=Math.max(0,Math.min(100,Number(a.confidence)||0));
-    if(percent)percent.textContent=score+"%";
-    if(ring)ring.style.setProperty("--scan-progress",score+"%");
-    if(grade)grade.textContent=a.direction==="WAIT"?"НЕТ ПОДТВЕРЖДЁННОГО ВХОДА":(a.direction==="LONG"?"СЦЕНАРИЙ LONG":"СЦЕНАРИЙ SHORT");
-    if(status)status.textContent=`Согласованность факторов: ${score}/100 · ${a.direction==="WAIT"?"лучше ждать":"учебный сценарий "+a.direction}`;
-    btn.disabled=false;
-    btn.textContent="ПОВТОРИТЬ АНАЛИЗ";
-    renderAnalysisBits();
-    const result=$("#analysis-result");
-    if(result)result.scrollIntoView({behavior:"smooth",block:"start"});
+  const setProgress=value=>{
+   if(percent)percent.textContent=value+"%";
+   if(ring)ring.style.setProperty("--scan-progress",value+"%");
+  };
+
+  if(scanTimer){clearInterval(scanTimer);scanTimer=null;}
+  labels.forEach(x=>{if(x)x.textContent="ОЖИДАНИЕ";});
+  if(grade)grade.textContent="ЗАПРОС СВЕЖИХ РЫНОЧНЫХ ДАННЫХ";
+  setProgress(0);
+  if(status)status.textContent="Получаем новые свечи и подтверждение старшего таймфрейма…";
+
+  try{
+   const contextInterval={"1m":"5m","5m":"15m","15m":"1h","1h":"4h","4h":"1d","1d":"1w"}[state.interval]||"1h";
+   const [fresh,context]=await Promise.all([
+    fetchKlines(state.symbol,state.interval,250),
+    fetchKlines(state.symbol,contextInterval,180).catch(()=>[])
+   ]);
+
+   const meta=fresh.meta||null;
+   marketDataMeta=meta;
+   marketDataStale=Boolean(meta?.stale);
+   setFeedStatus(meta);
+
+   if(marketDataStale){
+    throw Error("Источник вернул устаревшие свечи. Новый анализ не выполнен.");
    }
-  },90);
+
+   const result=analyze(fresh,context,contextInterval);
+   currentCandles=fresh;
+   lastAnalysis=result;
+
+   if(candleSeries){
+    candleSeries.setData(fresh.map(x=>({
+     time:x.time,open:x.open,high:x.high,low:x.low,close:x.close
+    })));
+    drawTradeLines();
+   }
+
+   const priceBox=$("#chart-price");
+   if(priceBox)priceBox.textContent=`${money(result.price)} · RSI ${fmt(result.rsi,1)} · ATR ${fmt(result.atr,2)} · ${meta?.source||"PUBLIC FEED"}`;
+   renderAnalysisBits();
+
+   const factorStatus=(name)=>{
+    const f=result.factors.find(x=>x.name===name);
+    if(!f)return "НЕТ ДАННЫХ";
+    if(f.long>f.short)return "LONG ПОДТВЕРЖДЁН";
+    if(f.short>f.long)return "SHORT ПОДТВЕРЖДЁН";
+    return "НЕЙТРАЛЬНО";
+   };
+   const labelsText=[
+    factorStatus("RSI / импульс"),
+    factorStatus("Тренд EMA"),
+    factorStatus("Объём"),
+    factorStatus("Старший таймфрейм")
+   ];
+
+   if(grade)grade.textContent="СВЕЖИЕ ДАННЫЕ ПОЛУЧЕНЫ · АНАЛИЗИРУЕМ";
+   btn.textContent="ВЫПОЛНЯЕТСЯ АНАЛИЗ…";
+   let progress=0;
+   await new Promise(resolve=>{
+    scanTimer=setInterval(()=>{
+     progress=Math.min(100,progress+2);
+     setProgress(progress);
+     if(progress>=25&&labels[0])labels[0].textContent=labelsText[0];
+     if(progress>=48&&labels[1])labels[1].textContent=labelsText[1];
+     if(progress>=70&&labels[2])labels[2].textContent=labelsText[2];
+     if(progress>=88&&labels[3])labels[3].textContent=labelsText[3];
+     if(status)status.textContent=progress<100
+      ?"Сверяем импульс, тренд, структуру, объём и волатильность…"
+      :"Формируем итоговый сценарий…";
+     if(progress>=100){
+      clearInterval(scanTimer);scanTimer=null;resolve();
+     }
+    },45);
+   });
+
+   const score=Math.max(0,Math.min(100,Number(result.confidence)||0));
+   setProgress(score);
+   if(grade)grade.textContent=result.direction==="WAIT"
+    ?"НЕТ ПОДТВЕРЖДЁННОГО ВХОДА"
+    :(result.direction==="LONG"?"СЦЕНАРИЙ LONG":"СЦЕНАРИЙ SHORT");
+   if(status)status.textContent=`Свежие данные · ${meta?.source||"PUBLIC FEED"} · согласованность факторов ${score}/100 · ${result.direction==="WAIT"?"лучше ждать":"учебный сценарий "+result.direction}`;
+   btn.textContent="ПОВТОРИТЬ АНАЛИЗ";
+   renderAnalysisBits();
+   const analysisResult=$("#analysis-result");
+   if(analysisResult)analysisResult.scrollIntoView({behavior:"smooth",block:"start"});
+  }catch(error){
+   if(status)status.textContent="АНАЛИЗ НЕ ОБНОВЛЁН: "+(error?.message||"ошибка источника данных");
+   if(grade)grade.textContent="НЕТ НОВОГО ПОДТВЕРЖДЁННОГО РЕЗУЛЬТАТА";
+   btn.textContent="ПОВТОРИТЬ ПОПЫТКУ";
+   if(percent)percent.textContent="—";
+  }finally{
+   if(scanTimer){clearInterval(scanTimer);scanTimer=null;}
+   scanBusy=false;
+   btn.disabled=false;
+  }
  };
 }
 
