@@ -1,0 +1,56 @@
+import { readFileSync, existsSync } from "node:fs";
+import assert from "node:assert/strict";
+
+const read = (path) => {
+  assert.ok(existsSync(path), `Missing required file: ${path}`);
+  return readFileSync(path, "utf8");
+};
+
+const pages = {
+  "index.html": "home",
+  "dashboard.html": "dashboard",
+  "terminal.html": "terminal",
+  "ai.html": "ai",
+  "markets.html": "markets",
+  "signals.html": "signals",
+  "portfolio.html": "portfolio",
+  "backtest.html": "backtest",
+  "academy.html": "academy",
+  "performance.html": "performance",
+  "profile.html": "profile"
+};
+
+for (const [file, page] of Object.entries(pages)) {
+  const html = read(file);
+  assert.match(html, new RegExp(`data-page=["']${page}["']`), `${file}: wrong or missing page identifier`);
+  assert.match(html, /style\.css/, `${file}: shared stylesheet missing`);
+  assert.match(html, /app\.js/, `${file}: application script missing`);
+}
+
+const app = read("app.js");
+for (const marker of [
+  "function createDefaultState()",
+  "function render()",
+  "function checkStops(",
+  "function closeDemo(",
+  "async function runBacktest()",
+  "function performanceMarkup()",
+  "function bindScan()"
+]) assert.ok(app.includes(marker), `app.js missing required behavior: ${marker}`);
+
+assert.ok(!app.includes("/api/v3/order"), "Real exchange order endpoint must not be present in the demo app.");
+assert.ok(!app.includes("api/v3/order?"), "Real exchange order endpoint must not be present in the demo app.");
+
+const sharedCss = read("style.css");
+assert.ok(!sharedCss.includes("}  gap: 5px;"), "Malformed navigation CSS fragment is present.");
+
+const researchHtml = read("intelligence.html");
+for (const id of ["asset", "timeframe", "intel-chart", "flow-bid", "flow-ask", "flow-imbalance", "flow-spread", "flow-levels"]) {
+  assert.ok(researchHtml.includes(`id="${id}"`), `intelligence.html missing #${id}`);
+}
+const researchJs = read("intelligence.js");
+for (const marker of ["async function getOrderBook(", "function normalizeBook(", "function renderOrderBook(", "renderOrderBook(results[2])"]) {
+  assert.ok(researchJs.includes(marker), `intelligence.js missing required Market Flow behavior: ${marker}`);
+}
+
+console.log("CLUB 91 validation passed: page wiring, core demo logic, research panel and no-live-order guard.");
