@@ -52,3 +52,12 @@ All progress and demo history remain local to the current browser. No real-money
 - AI analysis combines EMA trend and slope, RSI momentum, MACD histogram, recent swing structure, relative volume, ATR-based volatility filtering and a higher-timeframe EMA confirmation where data is available. It excludes the still-forming candle where possible and shows LONG / SHORT only when minimum confluence and directional separation thresholds are met; otherwise it returns WAIT.
 - Entry / Stop Loss / Take Profit are educational scenario levels derived from the latest closed candle and ATR. They are not execution instructions or validated predictions.
 - Improving a score does not establish predictive accuracy. Accuracy must be measured with out-of-sample and walk-forward tests including fees, spread and slippage.
+
+
+## Market Intelligence Research Desk
+- New `intelligence.html` research workspace with a responsive premium dashboard.
+- Live public OHLCV candles from Binance with OKX fallback, selectable BTC/ETH/BNB/SOL and 15m/1h/4h/1d timeframes.
+- Transparent technical factor panel: EMA trend, RSI momentum, local price structure, relative volume, ATR volatility and higher-timeframe EMA context when available.
+- Local swing-high / swing-low reference levels and three conditional scenarios.
+- Data coverage explicitly labels order-book/flow, news/calendar and Forex/Stocks fundamentals as not connected.
+- Factor score is technical confluence, not a probability of profit. The page is research/demo only and sends no orders.
