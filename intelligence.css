@@ -13,3 +13,10 @@
 .intel-select-menu button:hover,.intel-select-menu button.selected{color:#ffe7aa;border-color:rgba(232,190,99,.38);background:linear-gradient(90deg,rgba(218,174,83,.2),rgba(218,174,83,.055));text-shadow:0 0 9px rgba(232,190,99,.25);box-shadow:inset 2px 0 #e8bd68,0 0 12px rgba(218,174,83,.08)}
 @keyframes intelMenuIn{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
 @media(max-width:760px){.intel-controls>div{min-width:0;flex:1}.intel-custom-select{min-width:0}.intel-select-menu{max-height:220px}}
+
+.intel-flow-track{display:flex;width:100%;height:9px;overflow:hidden;border-radius:20px;background:#282116;margin:17px 0 7px}
+.intel-flow-track i{display:block;height:100%;transition:width .25s ease}
+#flow-bid-bar{background:linear-gradient(90deg,#4c9f79,#83d5a5)}
+#flow-ask-bar{background:linear-gradient(90deg,#b77a48,#e6b16f)}
+.intel-flow-levels .intel-level{padding:10px 0}
+.intel-flow-levels .intel-level:nth-child(odd){background:rgba(255,255,255,.012)}
