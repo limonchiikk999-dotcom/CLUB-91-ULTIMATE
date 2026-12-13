@@ -22,18 +22,18 @@ async function requestJson(url,source,{timeoutMs=6500,retries=1}={}){
     if(elapsed<300)await wait(300-elapsed);
     lastRequest.set(origin,Date.now());
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
-    let response;
-    try{response=await fetch(url,{signal:controller.signal,headers:{Accept:"application/json"}});}
-    finally{clearTimeout(timer);}
-    if(!response.ok){
-     const error=new Error(source+" HTTP "+response.status);
-     error.status=response.status;
-     if(attempt<retries&&(response.status===429||response.status>=500)){lastError=error;await wait(350*Math.pow(2,attempt));continue;}
-     throw error;
-    }
-    const data=await response.json();
-    mark(source,true);
-    return {data,fetchedAt:Date.now(),source};
+    try{
+     const response=await fetch(url,{signal:controller.signal,headers:{Accept:"application/json"}});
+     if(!response.ok){
+      const error=new Error(source+" HTTP "+response.status);
+      error.status=response.status;
+      if(attempt<retries&&(response.status===429||response.status>=500)){lastError=error;await wait(350*Math.pow(2,attempt));continue;}
+      throw error;
+     }
+     const data=await response.json();
+     mark(source,true);
+     return {data,fetchedAt:Date.now(),source};
+    }finally{clearTimeout(timer);}
    }catch(error){
     lastError=error;
     if(attempt<retries&&(!error.status||error.status===429||error.status>=500)){
