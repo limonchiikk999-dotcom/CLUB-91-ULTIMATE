@@ -1189,7 +1189,7 @@ function analysisCard(a){
  const grade=a.direction==="LONG"?"СЦЕНАРИЙ LONG":
   a.direction==="SHORT"?"СЦЕНАРИЙ SHORT":"ОЖИДАНИЕ · НЕ ВХОДИТЬ";
  const rows=(a.factors||[]).map(f=>{
-  const side=a.direction==="SHORT"?f.short:f.long;
+  const side=a.direction==="SHORT"?f.short:a.direction==="LONG"?f.long:(a.longScore>=a.shortScore?f.long:f.short);
   const max=f.name==="Тренд EMA"?20:(f.name==="RSI / импульс"||f.name==="MACD"||f.name==="Старший таймфрейм")?15:f.name==="Структура цены"?15:10;
   return `<div class="list-row"><span>${f.name}</span><b>${side}/${max}</b></div>`;
  }).join("");
