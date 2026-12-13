@@ -140,3 +140,41 @@
  .intel-scan-stage,.intel-launch.is-exiting,.intel-shell,.intel-page.intel-ready .intel-shell{transition-duration:.01ms!important;transition-delay:0ms!important;filter:none!important}
  .intel-launch.is-evaporating .intel-scan-stage{transform:none}
 }
+
+
+/* GOLDEN REACTOR HUD · inspired by the supplied radial scanner reference */
+.intel-scan-stage{isolation:isolate;min-height:min(94vw,680px);width:min(96vw,700px)}
+.intel-scan-stage:before{
+ content:"";position:absolute;z-index:-1;left:50%;top:50%;width:min(94vw,650px);aspect-ratio:1;transform:translate(-50%,-50%);
+ border-radius:50%;pointer-events:none;opacity:.92;
+ background:
+  repeating-conic-gradient(from 2deg,rgba(255,211,91,.0) 0deg 1.15deg,rgba(255,211,91,.48) 1.2deg 1.32deg,transparent 1.38deg 2.8deg),
+  repeating-conic-gradient(from 0deg,transparent 0deg 8deg,rgba(255,195,61,.38) 8.08deg 8.2deg,transparent 8.28deg 14deg),
+  radial-gradient(circle,transparent 0 43%,rgba(255,204,67,.12) 43.3% 43.6%,transparent 44% 51%,rgba(255,211,91,.34) 51.2% 51.45%,transparent 51.8% 62%,rgba(255,198,54,.22) 62.2% 62.4%,transparent 62.8% 70%,rgba(255,210,91,.16) 70.2% 70.35%,transparent 70.8%);
+ -webkit-mask:radial-gradient(circle,transparent 0 34%,#000 38% 72%,transparent 77%);
+ mask:radial-gradient(circle,transparent 0 34%,#000 38% 72%,transparent 77%);
+ filter:drop-shadow(0 0 8px rgba(255,196,48,.65));animation:intelHudRotate 58s linear infinite;
+}
+.intel-scan-stage:after{
+ content:"";position:absolute;z-index:-1;left:50%;top:50%;width:min(88vw,600px);aspect-ratio:1;transform:translate(-50%,-50%);
+ border-radius:50%;pointer-events:none;
+ background:repeating-conic-gradient(from 7deg,transparent 0deg 3.4deg,rgba(255,210,91,.72) 3.45deg 3.58deg,transparent 3.65deg 5.2deg);
+ -webkit-mask:radial-gradient(circle,transparent 0 56%,#000 57% 58%,transparent 59% 68%,#000 68.3% 68.7%,transparent 69.5%);
+ mask:radial-gradient(circle,transparent 0 56%,#000 57% 58%,transparent 59% 68%,#000 68.3% 68.7%,transparent 69.5%);
+ opacity:.65;filter:drop-shadow(0 0 5px rgba(255,197,54,.8));animation:intelHudRotate 34s linear infinite reverse;
+}
+.intel-scan-ring{
+ width:min(72vw,470px);padding:22px;z-index:2;
+ background:conic-gradient(from -90deg,#fff8d8 0%,#ffe05b var(--scan-progress),rgba(255,195,35,.18) var(--scan-progress),rgba(213,166,75,.055) 100%);
+ box-shadow:0 0 24px rgba(255,206,64,.78),0 0 58px rgba(255,190,20,.42),0 0 120px rgba(211,143,25,.2),inset 0 0 25px rgba(255,239,177,.3);
+}
+.intel-scan-ring:before{inset:-10px;border:2px solid rgba(255,218,101,.5);box-shadow:0 0 18px rgba(255,199,47,.42),inset 0 0 16px rgba(255,199,47,.12)}
+.intel-scan-inner{background:radial-gradient(circle at 50% 43%,#171207 0%,#090806 63%,#030302 100%);border:1px solid rgba(255,226,137,.42);box-shadow:inset 0 0 55px rgba(255,196,48,.18),0 0 30px rgba(0,0,0,.8)}
+@keyframes intelHudRotate{to{transform:translate(-50%,-50%) rotate(360deg)}}
+@media(max-width:600px){
+ .intel-scan-stage{min-height:96vw}
+ .intel-scan-ring{width:min(74vw,390px);padding:16px}
+ .intel-scan-stage:before{width:94vw}
+ .intel-scan-stage:after{width:89vw}
+}
+@media(prefers-reduced-motion:reduce){.intel-scan-stage:before,.intel-scan-stage:after{animation:none!important}}
