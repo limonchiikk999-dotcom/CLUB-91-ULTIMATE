@@ -24,9 +24,12 @@ for (const [file, page] of Object.entries(pages)) {
   const html = read(file);
   assert.match(html, new RegExp(`data-page=["']${page}["']`), `${file}: wrong or missing page identifier`);
   assert.match(html, /style\.css/, `${file}: shared stylesheet missing`);
+  assert.match(html, /market-data\.js/, `${file}: shared market data adapter missing`);
   assert.match(html, /app\.js/, `${file}: application script missing`);
 }
 
+const adapter = read("market-data.js");
+for (const marker of ["async function requestJson(", "async function getCandles(", "async function getOrderBook(", "AbortController", "retries=1", "function getHealth()"]) assert.ok(adapter.includes(marker), `market-data.js missing resilience feature: ${marker}`);
 const app = read("app.js");
 for (const marker of [
   "function createDefaultState()",
@@ -35,7 +38,9 @@ for (const marker of [
   "function closeDemo(",
   "async function runBacktest()",
   "function performanceMarkup()",
-  "function bindScan()"
+  "function bindScan()",
+  "function setFeedStatus(",
+  "marketDataStale||!lastAnalysis"
 ]) assert.ok(app.includes(marker), `app.js missing required behavior: ${marker}`);
 
 assert.ok(!app.includes("/api/v3/order"), "Real exchange order endpoint must not be present in the demo app.");
@@ -45,11 +50,12 @@ const sharedCss = read("style.css");
 assert.ok(!sharedCss.includes("}  gap: 5px;"), "Malformed navigation CSS fragment is present.");
 
 const researchHtml = read("intelligence.html");
+assert.match(researchHtml, /market-data\.js/, "intelligence.html: shared market data adapter missing");
 for (const id of ["asset", "timeframe", "intel-chart", "flow-bid", "flow-ask", "flow-imbalance", "flow-spread", "flow-levels"]) {
   assert.ok(researchHtml.includes(`id="${id}"`), `intelligence.html missing #${id}`);
 }
 const researchJs = read("intelligence.js");
-for (const marker of ["async function getOrderBook(", "function normalizeBook(", "function renderOrderBook(", "renderOrderBook(results[2])"]) {
+for (const marker of ["async function getOrderBook(", "function normalizeBook(", "function renderOrderBook(", "renderOrderBook(results[2])", "DATA STALE", "meta.fetchedAt"]) {
   assert.ok(researchJs.includes(marker), `intelligence.js missing required Market Flow behavior: ${marker}`);
 }
 
