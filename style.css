@@ -1951,3 +1951,24 @@ body[data-page="ai"] #run-scan:disabled{
  box-shadow:0 0 12px rgba(202,157,72,.2),inset 0 1px 0 rgba(255,230,174,.18);
  cursor:wait;
 }
+
+
+/* Dedicated Market Intelligence navigation button */
+.nav a.nav-intelligence {
+  color: #f5d889;
+  border: 1px solid rgba(218, 176, 82, .42);
+  background: linear-gradient(105deg, rgba(218, 176, 82, .19), rgba(218, 176, 82, .055));
+  box-shadow: inset 0 0 18px rgba(218, 176, 82, .055), 0 0 14px rgba(218, 176, 82, .08);
+  font-weight: 800;
+}
+.nav a.nav-intelligence .ico {
+  color: #f4c95f;
+  text-shadow: 0 0 10px rgba(244, 201, 95, .65);
+}
+.nav a.nav-intelligence:hover,
+.nav a.nav-intelligence.active {
+  color: #fff3cf;
+  border-color: rgba(244, 201, 95, .78);
+  background: linear-gradient(105deg, rgba(218, 176, 82, .28), rgba(218, 176, 82, .09));
+  box-shadow: inset 3px 0 #e9bd57, 0 0 18px rgba(218, 176, 82, .16);
+}
