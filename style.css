@@ -2097,3 +2097,11 @@ input:focus,select:focus,textarea:focus{
 @media(max-width:900px){
   .sidebar{background:rgba(12,11,8,.985)}
 }
+
+/* Shared market feed health */
+.feed-status{display:inline-flex;align-items:center;gap:7px;padding:7px 10px;border:1px solid rgba(220,174,83,.25);border-radius:30px;background:rgba(220,174,83,.055);font-size:9px;font-weight:800;letter-spacing:.08em;color:#d9bd7a;white-space:nowrap}
+.feed-status:before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor;box-shadow:0 0 9px currentColor}
+.feed-status.good{color:#55d5a0;border-color:rgba(85,213,160,.28);background:rgba(85,213,160,.06)}
+.feed-status.warn{color:#d9bd7a}
+.feed-status.bad{color:#ff776e;border-color:rgba(255,119,110,.3);background:rgba(255,119,110,.07)}
+@media(max-width:520px){.feed-status{font-size:8px;padding:6px 8px;max-width:145px;overflow:hidden;text-overflow:ellipsis}}
