@@ -32,6 +32,7 @@ const money=n=>"$"+fmt(n);
 const symbolName=s=>s.replace("USDT","/USDT");
 
 const links=[
+ ["intelligence.html","♛","Intelligence"],
  ["dashboard.html","▦","Dashboard"],
  ["terminal.html","⌁","Terminal"],
  ["ai.html","✳","AI Core"],
