@@ -900,26 +900,63 @@ function render(){
  let html="";
 
  if(page==="home"){
-  html=`<div class="hero"><div class="hero-orb"></div>
-  <div class="eyebrow">♛ CLUB 91 · GOLDEN DYNASTY NEON</div>
-  <h1>TRADE WITH<br><span>INTELLIGENCE.</span><br>RULE YOUR RISK.</h1>
-  <p>Премиальная аналитическая платформа: рыночные данные, объяснимый AI Core, торговые сценарии и демо-терминал в единой системе.</p>
-  <div class="hero-actions">
-  <a class="btn" href="terminal.html">Войти в терминал ↗</a>
-  <a class="btn secondary" href="ai.html">Открыть AI Core</a>
-  </div>
-  <div class="hero-signature"><span>♛</span><b>THE MARKET IS YOUR KINGDOM</b><i>91</i></div></div>
-  <div class="grid stats">
-  ${stat("DEMO BALANCE",money(state.balance),"Virtual funds")}
-  ${stat("OPEN POSITIONS",state.positions.length,"Demo only")}
-  ${stat("CLOSED TRADES",state.history.length,"Local history")}
-  ${stat("RISK MODE","1%","Учебный ориентир")}
-  </div>
-  <div class="grid three">
-  <div class="card"><h3>AI Core</h3><p class="sub">EMA, RSI и ATR с объяснением факторов.</p><a class="accent" href="ai.html">Перейти к анализу →</a></div>
-  <div class="card"><h3>Trading Terminal</h3><p class="sub">График, сценарий и демо-исполнение.</p><a class="accent" href="terminal.html">Перейти к сделкам →</a></div>
-  <div class="card"><h3>Academy</h3><p class="sub">Уроки, практика и тест знаний.</p><a class="accent" href="academy.html">Начать обучение →</a></div>
-  </div>`;
+  html=`
+  <section class="royal-hero">
+   <div class="royal-hero-grid"></div><div class="royal-hero-glow"></div>
+   <div class="royal-copy">
+    <div class="royal-kicker"><span class="kicker-line"></span> PRIVATE MARKET INTELLIGENCE · EST. 1991</div>
+    <div class="royal-title-lockup"><span class="royal-crown">♛</span><span>THE ROYAL<br><em>TRADING</em> DESK</span></div>
+    <h1>READ THE MARKET.<br><span>RULE THE RISK.</span></h1>
+    <p class="royal-lead">Не гадай на графике. Изучай структуру рынка, проверяй сценарии и принимай решения на основе данных.</p>
+    <div class="royal-actions">
+     <a class="btn royal-primary" href="intelligence.html">ОТКРЫТЬ INTELLIGENCE <span>↗</span></a>
+     <a class="btn secondary royal-secondary" href="terminal.html">ДЕМО-ТЕРМИНАЛ</a>
+    </div>
+    <div class="royal-proof"><span><i></i> PUBLIC MARKET DATA</span><span>RULE-BASED AI CORE</span><span>RISK-FIRST WORKFLOW</span></div>
+   </div>
+   <div class="royal-emblem-wrap" aria-label="CLUB 91 royal emblem">
+    <div class="royal-emblem-halo"></div><div class="royal-emblem-orbit orbit-a"></div><div class="royal-emblem-orbit orbit-b"></div>
+    <div class="royal-emblem">
+     <div class="emblem-top">CLUB 91 · THE DYNASTY</div>
+     <svg viewBox="0 0 420 420" role="img" aria-label="Золотая эмблема пантеры">
+      <defs><linearGradient id="pantherGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b8"/><stop offset=".38" stop-color="#e6bd68"/><stop offset=".72" stop-color="#9d6c28"/><stop offset="1" stop-color="#f8df9b"/></linearGradient><filter id="pantherGlow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+      <circle cx="210" cy="210" r="177" fill="none" stroke="#c99b4c" stroke-opacity=".48" stroke-width="1"/>
+      <circle cx="210" cy="210" r="162" fill="none" stroke="#e9c879" stroke-opacity=".35" stroke-dasharray="2 8"/>
+      <path d="M119 126 86 75l75 25q49-25 98 0l75-25-33 53q24 42 13 102-11 65-104 112-93-47-104-112-11-60 13-102Z" fill="#100d08" stroke="url(#pantherGold)" stroke-width="5" filter="url(#pantherGlow)"/>
+      <path d="m125 139-22-35 47 17m145 18 22-35-47 17" fill="none" stroke="url(#pantherGold)" stroke-width="7" stroke-linecap="round"/>
+      <path d="M139 176q31-31 67 0-30 30-67 0Zm75 0q36-31 67 0-36 30-67 0Z" fill="#eac66e"/>
+      <path d="m152 178 29 1m58-1 29 1" stroke="#100d08" stroke-width="7" stroke-linecap="round"/>
+      <path d="M185 222q25-20 50 0l-25 21Z" fill="url(#pantherGold)"/>
+      <path d="M210 244v28m-42-10q42 27 84 0m-96-23q-22 8-34-4m172 4q22 8 34-4" fill="none" stroke="url(#pantherGold)" stroke-width="4" stroke-linecap="round"/>
+      <path d="M153 286q57 42 114 0" fill="none" stroke="#b88a43" stroke-width="2"/>
+      <path d="m170 68 12-29 28 20 28-20 12 29" fill="none" stroke="#f1d58f" stroke-width="5" stroke-linejoin="round"/>
+     </svg>
+     <div class="emblem-bottom"><b>91</b><span>DISCIPLINE · PRECISION · CONTROL</span></div>
+    </div>
+    <div class="royal-seal">THE<br><b>91</b><br>STANDARD</div>
+   </div>
+   <div class="royal-scroll">SCROLL TO EXPLORE <span></span></div>
+  </section>
+  <section class="home-market-section">
+   <div class="section-heading"><div><div class="eyebrow">THE MARKET PULSE</div><h2>РЫНОК <em>СЕЙЧАС</em></h2></div><a href="markets.html">ВСЕ РЫНКИ ↗</a></div>
+   <div class="home-market-grid" id="home-market-grid">
+    ${["BTC","ETH","SOL","BNB"].map(x=>`<div class="home-coin"><span>${x}/USDT</span><b>ЗАГРУЗКА</b><small>PUBLIC FEED</small></div>`).join("")}
+   </div>
+   <div class="home-data-note"><span class="feed-dot"></span> Цены загружаются из публичных рыночных источников. Если источник недоступен, значения не подменяются.</div>
+  </section>
+  <section class="home-command-section">
+   <div class="section-heading"><div><div class="eyebrow">THE CLUB 91 ECOSYSTEM</div><h2>ОДНА СИСТЕМА. <em>ПОЛНЫЙ КОНТРОЛЬ.</em></h2></div></div>
+   <div class="royal-feature-grid">
+    <a class="royal-feature feature-main" href="intelligence.html"><span class="feature-index">01 / RESEARCH</span><span class="feature-icon">♛</span><h3>MARKET<br>INTELLIGENCE</h3><p>Мультифакторный разбор рынка, контекст старшего таймфрейма, уровни и сценарии.</p><b>ВОЙТИ В ЦЕНТР ↗</b></a>
+    <a class="royal-feature" href="ai.html"><span class="feature-index">02 / ANALYSIS</span><span class="feature-icon">✳</span><h3>AI CORE</h3><p>EMA, RSI, MACD, ATR и структура цены с прозрачной разбивкой факторов.</p><b>ЗАПУСТИТЬ АНАЛИЗ ↗</b></a>
+    <a class="royal-feature" href="terminal.html"><span class="feature-index">03 / EXECUTION</span><span class="feature-icon">⌁</span><h3>DEMO TERMINAL</h3><p>График, сценарные уровни, виртуальные позиции и контроль риска.</p><b>ОТКРЫТЬ ТЕРМИНАЛ ↗</b></a>
+    <a class="royal-feature" href="backtest.html"><span class="feature-index">04 / VALIDATION</span><span class="feature-icon">◷</span><h3>STRATEGY LAB</h3><p>Проверяй простые правила на исторических данных до любых решений.</p><b>ТЕСТИРОВАТЬ ↗</b></a>
+   </div>
+  </section>
+  <section class="home-discipline">
+   <div class="discipline-mark">♛</div><div><div class="eyebrow">THE 91 PRINCIPLE</div><h2>СНАЧАЛА <em>РИСК.</em><br>ПОТОМ СДЕЛКА.</h2><p>CLUB 91 — учебная аналитическая среда. AI Core использует алгоритмические правила, а не подключённую языковую модель. Баллы показывают согласованность факторов, не вероятность прибыли. Все сделки здесь виртуальные.</p></div>
+   <div class="discipline-links"><a href="academy.html">ИЗУЧАТЬ ОСНОВЫ ↗</a><a href="performance.html">СМОТРЕТЬ СТАТИСТИКУ ↗</a></div>
+  </section>`;
  }
 
  if(page==="dashboard"){
@@ -1050,7 +1087,7 @@ function render(){
   loadChart();
  }
 
- if(page==="markets")loadMarkets();
+ if(page==="markets")loadMarkets();\n if(page==="home")loadHomeMarkets();
  if(page==="terminal")bindTerminal();
  if(["dashboard","portfolio"].includes(page))bindPositionButtons();
  if(page==="backtest")bindBacktest();
@@ -1065,7 +1102,24 @@ function render(){
    }
   };
  }
-}function bindCommon(){
+}async function loadHomeMarkets(){
+ const box=$("#home-market-grid");if(!box)return;
+ const symbols=["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT"];
+ const rows=await Promise.all(symbols.map(async symbol=>{
+  try{
+   const candles=await fetchKlines(symbol,"15m",3);
+   if(candles.length<2)throw Error("No candles");
+   const last=candles.at(-1),prev=candles.at(-2);
+   const change=(last.close-prev.close)/prev.close*100;
+   const meta=candles.meta||{};
+   setFeedStatus(meta);
+   return {symbol,price:last.close,change,source:meta.source||"PUBLIC FEED",stale:Boolean(meta.stale)};
+  }catch{return {symbol,error:true};}
+ }));
+ box.innerHTML=rows.map(x=>x.error?`<div class="home-coin unavailable"><span>${symbolName(x.symbol)}</span><b>НЕТ ДАННЫХ</b><small>ИСТОЧНИК НЕДОСТУПЕН</small></div>`:
+  `<div class="home-coin"><span>${symbolName(x.symbol)}</span><b>${money(x.price)}</b><small class="${x.change>=0?"positive":"negative"}">${x.change>=0?"+":""}${fmt(x.change,2)}% · ${x.stale?"STALE":x.source.toUpperCase()}</small></div>`).join("");
+}
+\nfunction bindCommon(){
  $("#trade-symbol")?.addEventListener("change",e=>{
   state.symbol=e.target.value;
   save();
