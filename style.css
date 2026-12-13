@@ -178,7 +178,6 @@ button {
 .nav {
   display: grid;
   gap: 5px;
-}  gap: 5px;
 }
 
 .nav a {
@@ -1971,4 +1970,130 @@ body[data-page="ai"] #run-scan:disabled{
   border-color: rgba(244, 201, 95, .78);
   background: linear-gradient(105deg, rgba(218, 176, 82, .28), rgba(218, 176, 82, .09));
   box-shadow: inset 3px 0 #e9bd57, 0 0 18px rgba(218, 176, 82, .16);
+}
+
+
+/* =====================================================
+   CLUB 91 — OBSIDIAN / ROYAL GOLD DESIGN SYSTEM
+   Consolidated visual overrides for every application page.
+===================================================== */
+:root{
+  --bg:#080806;
+  --bg-soft:#0d0c09;
+  --panel:#14120d;
+  --panel-2:#1b170f;
+  --panel-3:#241d11;
+  --orange:#d8aa55;
+  --yellow:#f2d58c;
+  --text:#f4eddf;
+  --muted:#a59a83;
+  --border:rgba(222,181,99,.17);
+  --shadow:0 18px 55px rgba(0,0,0,.42);
+}
+body{
+  background:
+    radial-gradient(ellipse at 78% 0%,rgba(207,158,66,.09),transparent 34%),
+    radial-gradient(ellipse at 0% 55%,rgba(143,102,36,.045),transparent 34%),
+    var(--bg);
+}
+::selection{background:rgba(211,166,77,.35);color:#fff7e5}
+.sidebar{
+  background:linear-gradient(180deg,rgba(17,15,10,.98),rgba(8,8,6,.98));
+  border-right-color:rgba(222,181,99,.18);
+}
+.brand-mark{
+  background:linear-gradient(135deg,#fff0bd,#d8aa55 52%,#79521d);
+  color:#1b1307;
+  box-shadow:0 0 24px rgba(218,173,84,.28),inset 0 1px rgba(255,255,255,.55);
+}
+.brand small{color:#b6a27a}
+.nav a:hover{background:rgba(222,181,99,.055)}
+.nav a.active{
+  color:#fff1cb;
+  border-color:rgba(222,181,99,.3);
+  background:linear-gradient(100deg,rgba(208,159,67,.19),rgba(208,159,67,.035));
+  box-shadow:inset 3px 0 #e7bd69,0 0 18px rgba(208,159,67,.06);
+}
+.nav .ico{color:#d8ad5d}
+.mode{
+  border-color:rgba(222,181,99,.24);
+  background:linear-gradient(145deg,rgba(222,181,99,.09),rgba(222,181,99,.025));
+}
+.mode strong,.eyebrow,.accent{color:#e4bd70}
+.topbar{
+  background:rgba(9,9,7,.9);
+  border-bottom-color:rgba(222,181,99,.14);
+}
+.live-pill{
+  color:#58d4a0;
+  background:rgba(40,217,154,.055);
+}
+.demo-pill{
+  color:#f0d18a;
+  border-color:rgba(222,181,99,.24);
+  background:rgba(222,181,99,.06);
+}
+.hero{
+  border-color:rgba(222,181,99,.28);
+  background:
+    radial-gradient(ellipse at 82% 50%,rgba(213,166,76,.18),transparent 42%),
+    linear-gradient(120deg,#1b160d,#100e09 65%,#211808);
+}
+.hero-orb{
+  background:radial-gradient(circle,rgba(224,177,83,.2),transparent 70%);
+}
+.hero h1 span{
+  color:#e7bd69;
+  text-shadow:0 0 30px rgba(222,177,83,.26);
+}
+.hero::after{color:rgba(244,215,160,.035)}
+.btn:not(.secondary):not(.ghost):not(.danger){
+  border-color:rgba(255,226,161,.68);
+  background:linear-gradient(110deg,#8a6126,#c79742 43%,#f0d58f 58%,#a9792b);
+  color:#211706;
+  box-shadow:0 5px 22px rgba(203,154,62,.18),inset 0 1px rgba(255,255,255,.28);
+}
+.btn:not(.secondary):not(.ghost):not(.danger):hover{
+  color:#1d1407;
+  box-shadow:0 8px 28px rgba(218,174,83,.3),inset 0 1px rgba(255,255,255,.42);
+}
+.btn.secondary{
+  border-color:rgba(222,181,99,.25);
+  background:linear-gradient(135deg,#211b10,#15120c);
+  color:#e9d39f;
+}
+.btn.ghost{border-color:rgba(222,181,99,.2);color:#d7c49b}
+.card{
+  border-color:rgba(222,181,99,.15);
+  background:linear-gradient(145deg,rgba(26,22,14,.98),rgba(13,12,9,.98));
+  box-shadow:0 12px 35px rgba(0,0,0,.2),inset 0 1px rgba(255,229,175,.025);
+}
+.signal-box,.notice{
+  border-color:rgba(222,181,99,.2);
+  background:linear-gradient(120deg,rgba(222,181,99,.07),rgba(255,255,255,.012));
+}
+.chip{
+  border-color:rgba(222,181,99,.16);
+  background:#17140e;
+}
+.chip:hover,.chip.active{
+  color:#ffe7b0;
+  border-color:rgba(230,190,108,.52);
+  background:rgba(222,181,99,.13);
+}
+th{background:#211b10;color:#c5ae7e}
+td{border-bottom-color:rgba(222,181,99,.1)}
+input,select,textarea{
+  color:#f4eddf;
+  border-color:rgba(222,181,99,.22);
+  background:#0d0c09;
+}
+input:focus,select:focus,textarea:focus{
+  outline:1px solid rgba(222,181,99,.5);
+  border-color:#c99b49;
+  box-shadow:0 0 0 3px rgba(222,181,99,.08);
+}
+.footer{border-top-color:rgba(222,181,99,.12)}
+@media(max-width:900px){
+  .sidebar{background:rgba(12,11,8,.985)}
 }
