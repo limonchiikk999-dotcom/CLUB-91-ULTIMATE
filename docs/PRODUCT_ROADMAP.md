@@ -18,9 +18,9 @@ Exit criteria: no known blocking UI/runtime errors; key workflows pass repeatabl
 - [x] Binance / OKX OHLCV ingestion for supported crypto pairs.
 - [x] Binance kline WebSocket in the demo terminal.
 - [x] Binance / OKX top-20 spot order-book snapshot.
-- [ ] Normalize provider responses behind a single market-data adapter.
-- [ ] Add freshness timestamps, stale-data detection, retry/backoff and request throttling.
-- [ ] Add provider health and source provenance to every market panel.
+- [x] Normalize provider responses behind a single market-data adapter.
+- [x] Add freshness timestamps, stale-data detection, bounded retry/backoff and request pacing.
+- [x] Add provider health and source provenance to terminal, market list and Market Intelligence panels.
 - [ ] Add a reliable historical data store for reproducible backtests.
 
 Exit criteria: every value has a source and timestamp; stale or missing data is clearly marked.
