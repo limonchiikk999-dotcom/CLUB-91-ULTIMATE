@@ -164,9 +164,7 @@ function atr(c,p=14){
  out[p]=v;
  for(let i=p+1;i<c.length;i++){v=(v*(p-1)+tr[i])/p;out[i]=v;}
  return out;
-}
-
-function analyze(c){
+   }function analyze(c){
  if(!c||c.length<60) throw Error("Недостаточно свечей для анализа");
 
  const close=c.map(x=>x.close);
@@ -213,7 +211,9 @@ function analyze(c){
  }
 
  const direction=long>short?"LONG":short>long?"SHORT":"WAIT";
- const confidence=Math.round(Math.max(long,short)/4*100);
+ const confidence=Math.round(
+  Math.max(long,short)/4*100
+ );
 
  const distance=Math.max(av*1.5,price*0.002);
  const entry=price;
@@ -235,7 +235,6 @@ let currentCandles=[];
 let lastAnalysis=null;
 let chartResizeObserver=null;
 let liveSocket=null;
-let liveTradeSocket=null;
 let reconnectTimer=null;
 let chartRequestId=0;
 let tradeLines={entry:null,sl:null,tp:null,price:null};
@@ -264,14 +263,6 @@ function disconnectLiveFeed(){
   liveSocket.onclose=null;
   try{liveSocket.close();}catch(e){}
   liveSocket=null;
- }
- if(liveTradeSocket){
-  liveTradeSocket.onopen=null;
-  liveTradeSocket.onmessage=null;
-  liveTradeSocket.onerror=null;
-  liveTradeSocket.onclose=null;
-  try{liveTradeSocket.close();}catch(e){}
-  liveTradeSocket=null;
  }
 }
 
@@ -377,11 +368,8 @@ function initChart(c){
  });
 
  candleSeries.setData(c.map(x=>({
-  time:x.time,
-  open:x.open,
-  high:x.high,
-  low:x.low,
-  close:x.close
+  time:x.time,open:x.open,
+  high:x.high,low:x.low,close:x.close
  })));
 
  chart.timeScale().fitContent();
@@ -436,7 +424,6 @@ function updateLiveCandle(k){
 
 function scheduleReconnect(){
  if(reconnectTimer||page!=="terminal")return;
-
  reconnectTimer=setTimeout(()=>{
   reconnectTimer=null;
   connectLiveFeed();
@@ -447,13 +434,10 @@ function connectLiveFeed(){
  disconnectLiveFeed();
  if(page!=="terminal")return;
 
- const symbol=state.symbol.toLowerCase();
- const klineUrl=`wss://stream.binance.com:9443/ws/${symbol}@kline_${state.interval}`;
- const tradeUrl=`wss://stream.binance.com:9443/ws/${symbol}@aggTrade`;
+ const url=`wss://stream.binance.com:9443/ws/${state.symbol.toLowerCase()}@kline_${state.interval}`;
 
  try{
-  liveSocket=new WebSocket(klineUrl);
-  liveTradeSocket=new WebSocket(tradeUrl);
+  liveSocket=new WebSocket(url);
  }catch(e){
   scheduleReconnect();
   return;
@@ -461,7 +445,7 @@ function connectLiveFeed(){
 
  liveSocket.onopen=()=>{
   const box=$("#chart-price");
-  if(box)box.textContent+=" · KLINE LIVE";
+  if(box)box.textContent+=" · LIVE CONNECTED";
  };
 
  liveSocket.onmessage=event=>{
@@ -476,22 +460,6 @@ function connectLiveFeed(){
  };
 
  liveSocket.onclose=()=>{
-  if(page==="terminal")scheduleReconnect();
- };
-
- liveTradeSocket.onmessage=event=>{
-  try{
-   const data=JSON.parse(event.data);
-   const price=Number(data.p);
-   if(Number.isFinite(price)&&price>0)checkStops(price);
-  }catch(e){}
- };
-
- liveTradeSocket.onerror=()=>{
-  try{liveTradeSocket?.close();}catch(e){}
- };
-
- liveTradeSocket.onclose=()=>{
   if(page==="terminal")scheduleReconnect();
  };
 }
@@ -524,14 +492,11 @@ async function loadChart(){
    drawTradeLines();
    connectLiveFeed();
   }
-
  }catch(e){
   if(requestId!==chartRequestId)return;
-
   const el=$("#price-chart");
   if(el)el.innerHTML=
    `<div class="empty">Не удалось загрузить котировки.<br>${e.message}</div>`;
-
   if($("#chart-price"))$("#chart-price").textContent="DATA UNAVAILABLE";
  }
 }
@@ -541,38 +506,29 @@ function bindChart(){
   b.onclick=()=>{
    state.interval=b.dataset.tf;
    save();
-
-   $$("[data-tf]").forEach(x=>
-    x.classList.toggle("active",x===b)
-   );
-
+   $$("[data-tf]").forEach(x=>x.classList.toggle("active",x===b));
    loadChart();
   };
  });
 }
 
 function analysisCard(a){
- const cls=a.direction==="LONG"?"positive":
-  a.direction==="SHORT"?"negative":"neutral";
-
- return `<div class="analysis-card">
- <div class="card-title">CLUB 91 · AI CORE</div>
- <div class="signal-direction ${cls}">${a.direction}</div>
- <div class="sub">Алгоритмическая оценка: ${a.confidence}%</div>
- <div class="grid three">
- ${stat("EMA 20",fmt(a.ema20),"Short trend")}
- ${stat("EMA 50",fmt(a.ema50),"Long trend")}
+ return `<div class="card"><div class="card-title">
+ AI CORE · RULE-BASED MODEL <span class="tag warn">NOT LLM</span>
+ </div><div class="signal-box">
+ <div class="sub">ТЕКУЩАЯ ОЦЕНКА</div>
+ <div class="signal-main ${a.direction.toLowerCase()}">${a.direction}</div>
+ <div class="sub">Сила модели: ${a.score>0?"+":""}${a.score} · не вероятность успеха</div>
+ </div><div class="grid three" style="margin-top:13px">
  ${stat("RSI 14",fmt(a.rsi,1),"Momentum")}
- </div>
- <div class="list-row"><span>LONG SCORE</span><b class="positive">${a.longScore}</b></div>
- <div class="list-row"><span>SHORT SCORE</span><b class="negative">${a.shortScore}</b></div>
- <div class="list-row"><span>ENTRY</span><b>${money(a.entry)}</b></div>
- <div class="list-row"><span>STOP LOSS</span><b class="negative">${a.sl?money(a.sl):"—"}</b></div>
- <div class="list-row"><span>TAKE PROFIT</span><b class="positive">${a.tp?money(a.tp):"—"}</b></div>
- <h4>ПОЧЕМУ ВЫБРАН СЦЕНАРИЙ</h4>
- <ul class="reason-list">${a.reasons.map(x=>`<li>${x}</li>`).join("")}</ul>
- <div class="notice">Это техническая оценка по EMA, RSI и ATR, а не гарантия движения цены.</div>
- </div>`;
+ ${stat("EMA 20",fmt(a.e20,2),"Trend")}
+ ${stat("ATR 14",fmt(a.atr,2),"Volatility")}
+ </div><div class="panel-label">ПОЧЕМУ МОДЕЛЬ ВЫБРАЛА ЭТО</div>
+ ${a.reasons.map(x=>`<div class="list-row"><span>${x}</span><span class="tag">DATA</span></div>`).join("")}
+ <div class="notice" style="margin-top:12px">
+ Учебная эвристика по историческим свечам. Не учитывает новости,
+ стакан и все торговые издержки. Не является прогнозом.
+ </div></div>`;
 }
 
 function renderAnalysisBits(){
@@ -586,1245 +542,697 @@ function calcSetup(direction,entry,stopPct,targetPct){
  const sl=entry*(1-sign*stopPct/100);
  const tp=entry*(1+sign*targetPct/100);
  return {entry,sl,tp,rr:targetPct/stopPct};
-   }function openDemo(side){
- if(!lastAnalysis){
-  alert("Сначала дождись анализа рынка.");
+}
+
+function openDemo(){
+ const side=$("#trade-side")?.value||"LONG";
+ const entry=lastAnalysis?.price||currentCandles.at(-1)?.close;
+ const qty=Number($("#trade-qty")?.value||0);
+ const slp=Number($("#trade-sl")?.value||1);
+ const tpp=Number($("#trade-tp")?.value||2);
+
+ if(!entry||!qty||qty<=0||!Number.isFinite(qty)){
+  alert("Укажи корректный объём.");return;
+ }
+ if(slp<=0||tpp<=0){
+  alert("SL и TP должны быть больше нуля.");return;
+ }
+
+ if(state.positions.some(p=>p.symbol===state.symbol)){
+  alert("Для этого инструмента уже есть открытая демо-позиция.");
   return;
  }
 
- if(lastAnalysis.direction!==side){
-  alert("Направление сделки не совпадает с текущим сигналом AI Core.");
-  return;
- }
+ const s=calcSetup(side,entry,slp,tpp);
+ const margin=qty*entry;
 
- const entry=lastAnalysis.price;
- const sl=lastAnalysis.sl;
- const tp=lastAnalysis.tp;
-
- if(!sl||!tp||!Number.isFinite(sl)||!Number.isFinite(tp)){
-  alert("Не удалось рассчитать уровни сделки.");
-  return;
- }
-
- const riskMoney=state.balance*(state.risk/100);
- const riskDistance=Math.abs(entry-sl);
-
- if(riskDistance<=0){
-  alert("Некорректное расстояние до стопа.");
-  return;
- }
-
- const qty=riskMoney/riskDistance;
- const margin=entry*qty;
-
- if(!Number.isFinite(qty)||qty<=0||margin>state.balance){
-  alert("Недостаточно демо-баланса для позиции с таким риском.");
-  return;
+ if(margin>state.balance){
+  alert("Недостаточно демо-баланса.");return;
  }
 
  const pos={
-  id:Date.now(),
-  symbol:state.symbol,
-  side,
-  qty,
-  entry,
-  sl,
-  tp,
-  opened:new Date().toISOString(),
-  openedAtMs:Date.now(),
-  margin,
-  fee:0
+  id:Date.now(),symbol:state.symbol,side,qty,entry,
+  sl:s.sl,tp:s.tp,opened:new Date().toISOString(),
+  margin,fee:0
  };
 
  state.balance-=margin;
  state.positions.unshift(pos);
-
  save();
  render();
 }
 
-function closeDemo(id,price=null,shouldRender=true){
+function closeDemo(id,price=null,reason="MANUAL",shouldRender=true){
  const i=state.positions.findIndex(p=>p.id===id);
  if(i<0)return;
 
  const p=state.positions[i];
  const exit=Number(price)||lastAnalysis?.price||p.entry;
-
- const pnl=(exit-p.entry)*p.qty*
-  (p.side==="LONG"?1:-1);
-
+ const pnl=(exit-p.entry)*p.qty*(p.side==="LONG"?1:-1);
  const fee=(p.entry*p.qty+exit*p.qty)*0.0005;
  const net=pnl-fee;
 
  state.balance+=p.margin+net;
-
  state.history.unshift({
-  ...p,
-  exit,
-  pnl,
-  fee,
-  net,
+  ...p,exit,pnl,fee,net,reason,
   closed:new Date().toISOString()
  });
-
  state.positions.splice(i,1);
 
  save();
 
- if(shouldRender)render();
+ if(shouldRender){
+  render();
+ }else{
+  drawTradeLines();
+ }
 }
 
 function checkStops(price){
- const current=Number(price);
+ if(!Number.isFinite(Number(price))||!state.positions.length)return;
 
- if(!Number.isFinite(current)||current<=0)return;
+ const hits=state.positions.filter(p=>
+  p.side==="LONG"
+   ?(price<=p.sl||price>=p.tp)
+   :(price>=p.sl||price<=p.tp)
+ );
 
- let changed=false;
+ if(!hits.length)return;
 
- for(const p of [...state.positions]){
-  let exitReason=null;
-  let exitPrice=null;
+ hits.forEach(p=>{
+  const reason=p.side==="LONG"
+   ?(price<=p.sl?"STOP LOSS":"TAKE PROFIT")
+   :(price>=p.sl?"STOP LOSS":"TAKE PROFIT");
 
-  if(p.side==="LONG"){
-   if(current<=p.sl){
-    exitReason="STOP LOSS";
-    exitPrice=p.sl;
-   }else if(current>=p.tp){
-    exitReason="TAKE PROFIT";
-    exitPrice=p.tp;
-   }
-  }else{
-   if(current>=p.sl){
-    exitReason="STOP LOSS";
-    exitPrice=p.sl;
-   }else if(current<=p.tp){
-    exitReason="TAKE PROFIT";
-    exitPrice=p.tp;
-   }
-  }
+  closeDemo(p.id,price,reason,false);
+ });
 
-  if(exitReason){
-   closeDemo(p.id,exitPrice,false);
-   changed=true;
-
-   console.log(
-    `[CLUB 91] ${exitReason}: ${p.symbol} ${p.side} @ ${exitPrice}`
-   );
-  }
- }
-
- if(changed){
-  save();
-  render();
- }
-}
-
-function positionsTable(){
+ render();
+    }function positionsTable(){
  if(!state.positions.length){
   return `<div class="empty">
-   Открытых демо-позиций пока нет.
+   Нет открытых демо-позиций.
   </div>`;
  }
 
  return `<div class="table-wrap">
  <table>
- <thead>
- <tr>
+ <thead><tr>
   <th>ИНСТРУМЕНТ</th>
   <th>НАПРАВЛЕНИЕ</th>
-  <th>ВХОД</th>
+  <th>ENTRY</th>
+  <th>STOP LOSS</th>
+  <th>TAKE PROFIT</th>
   <th>ОБЪЁМ</th>
-  <th>SL / TP</th>
   <th>ДЕЙСТВИЕ</th>
- </tr>
- </thead>
+ </tr></thead>
  <tbody>
  ${state.positions.map(p=>`
  <tr>
-  <td>${symbolName(p.symbol)}</td>
-  <td class="${p.side==="LONG"?"positive":"negative"}">
-   ${p.side}
-  </td>
+  <td><b>${symbolName(p.symbol)}</b></td>
+  <td><span class="tag ${p.side==="LONG"?"positive":"negative"}">${p.side}</span></td>
   <td>${fmt(p.entry,2)}</td>
+  <td class="negative">${fmt(p.sl,2)}</td>
+  <td class="positive">${fmt(p.tp,2)}</td>
   <td>${fmt(p.qty,5)}</td>
-  <td>${fmt(p.sl,2)} / ${fmt(p.tp,2)}</td>
-  <td>
-   <button class="btn danger" data-close="${p.id}">
-    Закрыть
-   </button>
-  </td>
+  <td><button class="btn danger" data-close="${p.id}">Закрыть</button></td>
  </tr>
  `).join("")}
- </tbody>
- </table>
- </div>`;
+ </tbody></table></div>`;
 }
 
 function historyTable(){
  if(!state.history.length){
-  return `<div class="empty">
-   История сделок появится после закрытия позиции.
-  </div>`;
+  return `<div class="empty">История сделок пока пуста.</div>`;
  }
 
  return `<div class="table-wrap">
  <table>
- <thead>
- <tr>
+ <thead><tr>
   <th>ИНСТРУМЕНТ</th>
   <th>СТОРОНА</th>
-  <th>ВХОД → ВЫХОД</th>
-  <th>NET P&L</th>
+  <th>ВХОД</th>
+  <th>ВЫХОД</th>
+  <th>РЕЗУЛЬТАТ</th>
+  <th>ПРИЧИНА</th>
   <th>ДАТА</th>
- </tr>
- </thead>
+ </tr></thead>
  <tbody>
- ${state.history.slice(0,30).map(p=>`
+ ${state.history.slice(0,50).map(p=>`
  <tr>
   <td>${symbolName(p.symbol)}</td>
   <td>${p.side}</td>
-  <td>${fmt(p.entry,2)} → ${fmt(p.exit,2)}</td>
-  <td class="${p.net>=0?"positive":"negative"}">
-   ${money(p.net)}
-  </td>
+  <td>${fmt(p.entry,2)}</td>
+  <td>${fmt(p.exit,2)}</td>
+  <td class="${p.net>=0?"positive":"negative"}">${money(p.net)}</td>
+  <td>${p.reason||"MANUAL"}</td>
   <td>${new Date(p.closed).toLocaleString("ru-RU")}</td>
  </tr>
  `).join("")}
- </tbody>
- </table>
+ </tbody></table></div>`;
+}
+
+function terminalMarkup(){
+ const position=state.positions.find(p=>p.symbol===state.symbol);
+
+ return `
+ ${head("terminal",
+ "Профессиональный торговый терминал CLUB 91. Все операции выполняются в демо-режиме.",
+ '<span class="tag warn">DEMO ONLY</span>')}
+
+ <div class="grid three">
+  ${stat("DEMO BALANCE",money(state.balance),"Virtual funds")}
+  ${stat("OPEN POSITIONS",state.positions.length,"Active trades")}
+  ${stat("CURRENT MARKET",symbolName(state.symbol),state.interval)}
+ </div>
+
+ <div class="terminal-layout">
+
+  <div class="terminal-main">
+
+   <div class="card">
+    <div class="card-title">
+     <span>MARKET CHART</span>
+     <span class="tag">LIVE FEED</span>
+    </div>
+
+    ${chartMarkup()}
+   </div>
+
+   <div class="card" id="analysis-result">
+    <div class="card-title">
+     <span>AI CORE ANALYSIS</span>
+     <span class="tag gold">CLUB 91</span>
+    </div>
+
+    ${lastAnalysis?analysisCard(lastAnalysis):
+     '<div class="empty">Ожидание анализа рынка...</div>'}
+   </div>
+
+   <div class="card">
+    <div class="card-title">
+     <span>ТЕКУЩИЙ СЦЕНАРИЙ</span>
+     <span class="tag">MARKET SETUP</span>
+    </div>
+
+    <div class="grid three">
+     ${stat("ENTRY",lastAnalysis?fmt(lastAnalysis.price,2):"—","Current price")}
+     ${stat("STOP LOSS",lastAnalysis?fmt(lastAnalysis.sl,2):"—","Estimated level")}
+     ${stat("TAKE PROFIT",lastAnalysis?fmt(lastAnalysis.tp,2):"—","Estimated level")}
+    </div>
+
+    <div class="notice">
+     Сценарий рассчитывается по техническим индикаторам.
+     Уровни могут изменяться при обновлении анализа.
+    </div>
+   </div>
+
+  </div>
+
+  <aside class="terminal-side">
+
+   <div class="card order-ticket">
+    <div class="card-title">
+     <span>DEMO ORDER TICKET</span>
+     <span class="tag warn">PAPER</span>
+    </div>
+
+    <label class="field-label">ИНСТРУМЕНТ</label>
+    <select id="trade-symbol">
+     ${["BTCUSDT","ETHUSDT","BNBUSDT","SOLUSDT"].map(s=>`
+      <option value="${s}" ${state.symbol===s?"selected":""}>${s}</option>
+     `).join("")}
+    </select>
+
+    <label class="field-label">НАПРАВЛЕНИЕ</label>
+    <select id="trade-side">
+     <option value="LONG">LONG / BUY</option>
+     <option value="SHORT">SHORT / SELL</option>
+    </select>
+
+    <label class="field-label">ОБЪЁМ В USDT</label>
+    <input id="trade-qty" type="number" min="1" step="1" value="100">
+
+    <label class="field-label">STOP LOSS (%)</label>
+    <input id="trade-sl" type="number" min="0.1" max="20" step="0.1" value="1">
+
+    <label class="field-label">TAKE PROFIT (%)</label>
+    <input id="trade-tp" type="number" min="0.1" max="50" step="0.1" value="2">
+
+    <div class="notice">
+     Объём указывается в USDT. SL и TP рассчитываются
+     относительно цены входа.
+    </div>
+
+    <button class="btn primary gold-btn" id="open-demo">
+     ОТКРЫТЬ ДЕМО-ПОЗИЦИЮ
+    </button>
+
+    <p class="sub">Реальные ордера на биржу не отправляются.</p>
+   </div>
+
+   <div class="card">
+    <div class="card-title">POSITION STATUS</div>
+
+    ${position?`
+     <div class="tag positive">POSITION ACTIVE</div>
+     <h3>${position.side} ${symbolName(position.symbol)}</h3>
+     <div class="list-row">
+      <span>Entry</span><b>${fmt(position.entry,2)}</b>
+     </div>
+     <div class="list-row">
+      <span>Stop Loss</span><b class="negative">${fmt(position.sl,2)}</b>
+     </div>
+     <div class="list-row">
+      <span>Take Profit</span><b class="positive">${fmt(position.tp,2)}</b>
+     </div>
+    `:`
+     <div class="empty">Нет активной позиции по выбранному инструменту.</div>
+    `}
+   </div>
+
+  </aside>
+ </div>
+
+ <div class="card">
+  <div class="card-title">OPEN POSITIONS</div>
+  ${positionsTable()}
+ </div>
+
+ <div class="card">
+  <div class="card-title">TRADE HISTORY</div>
+  ${historyTable()}
+ </div>`;
+}function dashboardMarkup(){
+ const closed=state.history||[];
+ const wins=closed.filter(p=>p.net>0).length;
+ const total=closed.reduce((s,p)=>s+(p.net||0),0);
+ const winRate=closed.length?wins/closed.length*100:0;
+
+ return `
+ ${head("dashboard","Обзор торгового счёта и активности CLUB 91.")}
+
+ <div class="grid four">
+  ${stat("DEMO BALANCE",money(state.balance),"Virtual funds")}
+  ${stat("OPEN POSITIONS",state.positions.length,"Active")}
+  ${stat("CLOSED TRADES",closed.length,"History")}
+  ${stat("WIN RATE",fmt(winRate,1)+"%","Historical")}
+ </div>
+
+ <div class="grid two">
+  <div class="card">
+   <div class="card-title">TOTAL PERFORMANCE</div>
+   <div class="stat-value ${total>=0?"positive":"negative"}">${money(total)}</div>
+   <p class="sub">Результат закрытых демо-сделок.</p>
+  </div>
+
+  <div class="card">
+   <div class="card-title">ACCOUNT STATUS</div>
+   <div class="stat-value">DEMO ACTIVE</div>
+   <p class="sub">Все операции виртуальные.</p>
+  </div>
+ </div>
+
+ <div class="card">
+  <div class="card-title">OPEN POSITIONS</div>
+  ${positionsTable()}
+ </div>
+
+ <div class="card">
+  <div class="card-title">RECENT ACTIVITY</div>
+  ${historyTable()}
  </div>`;
 }
 
-function disconnectLiveFeed(){
- if(liveSocket){
-  liveSocket.onclose=null;
-  liveSocket.onerror=null;
-  liveSocket.close();
-  liveSocket=null;
- }
+function aiMarkup(){
+ return `
+ ${head("ai","Аналитический центр CLUB 91.")}
+ <div class="card">
+  <div class="card-title">AI CORE · MARKET INTELLIGENCE</div>
+  <div id="analysis-result">
+   ${lastAnalysis?analysisCard(lastAnalysis):
+    '<div class="empty">Ожидание данных рынка...</div>'}
+  </div>
+  <button class="btn primary" id="refresh-analysis">ОБНОВИТЬ АНАЛИЗ</button>
+ </div>
 
- if(liveTradeSocket){
-  liveTradeSocket.onclose=null;
-  liveTradeSocket.onerror=null;
-  liveTradeSocket.close();
-  liveTradeSocket=null;
- }
+ <div class="grid three">
+  ${stat("MODEL","EMA / RSI / ATR","Technical indicators")}
+  ${stat("TIMEFRAME",state.interval,"Selected interval")}
+  ${stat("MARKET",symbolName(state.symbol),"Selected instrument")}
+ </div>
 
- if(reconnectTimer){
-  clearTimeout(reconnectTimer);
-  reconnectTimer=null;
- }
+ <div class="card">
+  <div class="card-title">КАК РАБОТАЕТ AI CORE</div>
+  <div class="list-row"><span>EMA 20 / EMA 50</span><b>Определение тренда</b></div>
+  <div class="list-row"><span>RSI 14</span><b>Оценка импульса</b></div>
+  <div class="list-row"><span>ATR 14</span><b>Волатильность</b></div>
+  <div class="notice">Текущий AI Core использует алгоритмические правила,
+  а не подключённую языковую модель. Сигнал не гарантирует прибыль.</div>
+ </div>`;
 }
 
-function scheduleReconnect(){
- if(page!=="terminal")return;
- if(reconnectTimer)return;
-
- reconnectTimer=setTimeout(()=>{
-  reconnectTimer=null;
-  connectLiveFeed();
- },3000);
-}function marketsMarkup(){
+function marketsMarkup(){
  const symbols=[
-  {symbol:"BTCUSDT",name:"Bitcoin",category:"CRYPTO"},
-  {symbol:"ETHUSDT",name:"Ethereum",category:"CRYPTO"},
-  {symbol:"BNBUSDT",name:"BNB",category:"CRYPTO"},
-  {symbol:"SOLUSDT",name:"Solana",category:"CRYPTO"},
-  {symbol:"XRPUSDT",name:"XRP",category:"CRYPTO"},
-  {symbol:"ADAUSDT",name:"Cardano",category:"CRYPTO"},
-  {symbol:"DOGEUSDT",name:"Dogecoin",category:"CRYPTO"},
-  {symbol:"AVAXUSDT",name:"Avalanche",category:"CRYPTO"}
+  ["BTCUSDT","Bitcoin"],
+  ["ETHUSDT","Ethereum"],
+  ["BNBUSDT","BNB"],
+  ["SOLUSDT","Solana"],
+  ["XRPUSDT","XRP"],
+  ["ADAUSDT","Cardano"],
+  ["DOGEUSDT","Dogecoin"],
+  ["AVAXUSDT","Avalanche"]
  ];
 
  return `
- <section class="page-head">
-  <div>
-   <div class="eyebrow">CLUB 91 / MARKET DATA</div>
-   <h1>Рынки</h1>
-   <p class="sub">Инструменты и наблюдение за рынком.</p>
+ ${head("markets","Инструменты для анализа и демо-торговли.")}
+
+ <div class="grid four">
+ ${symbols.map(([s,name])=>`
+  <div class="card market-card">
+   <div class="card-title">CRYPTO MARKET</div>
+   <h3>${name}</h3>
+   <div class="sub">${s}</div>
+   <button class="btn ${state.symbol===s?"primary":""}" data-market="${s}">
+    ${state.symbol===s?"SELECTED":"OPEN MARKET"}
+   </button>
   </div>
-  <span class="chip">DEMO DATA</span>
- </section>
-
- <section class="grid">
-  ${symbols.map(item=>{
-   const active=state.symbol===item.symbol;
-   return `
-   <article class="card market-card">
-    <div class="row">
-     <div>
-      <div class="eyebrow">${item.category}</div>
-      <h3>${item.name}</h3>
-      <div class="sub">${item.symbol}</div>
-     </div>
-     <span class="chip">${active?"ВЫБРАН":"MARKET"}</span>
-    </div>
-
-    <button class="btn ${active?"primary":""}"
-     data-market="${item.symbol}">
-     ${active?"Выбран":"Открыть график"}
-    </button>
-
-    <button class="btn secondary"
-     data-watch="${item.symbol}">
-     ${state.watch.includes(item.symbol)?"Убрать из списка":"В избранное"}
-    </button>
-   </article>`;
-  }).join("")}
- </section>`;
+ `).join("")}
+ </div>`;
 }
 
-function bindMarkets(){
- $$("[data-market]").forEach(button=>{
-  button.addEventListener("click",()=>{
-   const symbol=button.dataset.market;
+function signalsMarkup(){
+ return `
+ ${head("signals","Текущие алгоритмические сигналы.")}
+
+ <div class="card">
+  <div class="card-title">CURRENT MARKET SIGNAL</div>
+  ${lastAnalysis?analysisCard(lastAnalysis):
+   '<div class="empty">Нет актуального анализа.</div>'}
+  <button class="btn primary" id="refresh-analysis">SCAN MARKET</button>
+ </div>
+
+ <div class="card">
+  <div class="card-title">WATCHLIST</div>
+  ${state.watch.map(s=>`
+   <div class="list-row">
+    <b>${symbolName(s)}</b>
+    <button class="btn" data-market="${s}">OPEN</button>
+   </div>
+  `).join("")}
+ </div>`;
+}
+
+function portfolioMarkup(){
+ const total=state.history.reduce((s,p)=>s+(p.net||0),0);
+ const invested=state.positions.reduce((s,p)=>s+(p.margin||0),0);
+
+ return `
+ ${head("portfolio","Управление виртуальным портфелем.")}
+
+ <div class="grid three">
+  ${stat("FREE BALANCE",money(state.balance),"Available")}
+  ${stat("POSITION MARGIN",money(invested),"Reserved")}
+  ${stat("REALIZED P&L",money(total),"Closed trades")}
+ </div>
+
+ <div class="card">
+  <div class="card-title">ACTIVE POSITIONS</div>
+  ${positionsTable()}
+ </div>
+
+ <div class="card">
+  <div class="card-title">TRADE HISTORY</div>
+  ${historyTable()}
+ </div>
+
+ <div class="card">
+  <button class="btn danger" data-reset-demo>RESET DEMO ACCOUNT</button>
+ </div>`;
+}
+
+function profileMarkup(){
+ return `
+ ${head("profile","Настройки рабочего пространства.")}
+
+ <div class="card">
+  <div class="card-title">ACCOUNT INFORMATION</div>
+  <div class="list-row"><span>Account type</span><b>DEMO</b></div>
+  <div class="list-row"><span>Virtual balance</span><b>${money(state.balance)}</b></div>
+  <div class="list-row"><span>Selected market</span><b>${symbolName(state.symbol)}</b></div>
+  <div class="list-row"><span>Timeframe</span><b>${state.interval}</b></div>
+ </div>
+
+ <div class="card">
+  <div class="card-title">DATA MANAGEMENT</div>
+  <p class="sub">Сброс удалит виртуальный баланс, позиции и историю.</p>
+  <button class="btn danger" data-reset-demo>RESET DEMO ACCOUNT</button>
+ </div>`;
+}
+
+function performanceMarkup(){
+ const h=state.history;
+ const wins=h.filter(p=>p.net>0).length;
+ const losses=h.filter(p=>p.net<0).length;
+ const total=h.reduce((s,p)=>s+(p.net||0),0);
+ const rate=h.length?wins/h.length*100:0;
+
+ return `
+ ${head("performance","Подробная статистика торговой активности.")}
+
+ <div class="grid four">
+  ${stat("NET P&L",money(total),"Realized")}
+  ${stat("WIN RATE",fmt(rate,1)+"%","Historical")}
+  ${stat("WINNING TRADES",wins,"Profitable")}
+  ${stat("LOSING TRADES",losses,"Unprofitable")}
+ </div>
+
+ <div class="card">
+  <div class="card-title">TRADE HISTORY</div>
+  ${historyTable()}
+ </div>`;
+}function academyMarkup(){
+ const lessons=[
+  ["01","Основы рынка","Что такое цена, ликвидность и волатильность."],
+  ["02","Свечной анализ","Как читать японские свечи и структуру графика."],
+  ["03","Тренд и EMA","Использование EMA 20 и EMA 50."],
+  ["04","Индикатор RSI","Импульс, перекупленность и перепроданность."],
+  ["05","Управление риском","Размер позиции, Stop Loss и Take Profit."],
+  ["06","Торговая психология","Дисциплина и контроль эмоций."]
+ ];
+
+ return `
+ ${head("academy","Обучение торговле и управлению рисками.")}
+
+ <div class="grid two">
+ ${lessons.map(([n,title,desc])=>`
+  <div class="card">
+   <div class="eyebrow">LESSON ${n}</div>
+   <h3>${title}</h3>
+   <p class="sub">${desc}</p>
+   <button class="btn" data-lesson="${n}">ИЗУЧИТЬ</button>
+  </div>
+ `).join("")}
+ </div>
+
+ <div class="card">
+  <div class="card-title">ВАЖНО</div>
+  <p class="sub">Сначала изучай стратегию и проверяй её на демо-счёте.
+  Не рискуй деньгами, которые не можешь позволить себе потерять.</p>
+ </div>`;
+}
+
+function backtestMarkup(){
+ return `
+ ${head("backtest","Тестирование торговых идей.")}
+
+ <div class="card">
+  <div class="card-title">BACKTEST ENGINE</div>
+  <p class="sub">Проверка исторических данных пока не подключена.
+  Текущие сигналы AI Core не являются результатами бэктеста.</p>
+  <div class="notice">Для полноценного тестирования необходимы
+  исторические свечи, правила входа и выхода, комиссии и проскальзывание.</div>
+ </div>`;
+}
+
+function homeMarkup(){
+ return `
+ ${head("home","CLUB 91 · Intelligent Trading Platform")}
+
+ <div class="card hero-card">
+  <div class="eyebrow">WELCOME TO CLUB 91</div>
+  <h1>TRADE WITH<br>INTELLIGENCE.</h1>
+  <p class="sub">Анализ рынка, торговые сигналы и управление рисками
+  в одном терминале.</p>
+  <a class="btn primary" href="terminal.html">ПЕРЕЙТИ К СДЕЛКАМ</a>
+ </div>
+
+ <div class="grid three">
+  ${stat("AI CORE","ACTIVE","Technical analysis")}
+  ${stat("MARKETS","CRYPTO","Market instruments")}
+  ${stat("ACCOUNT","DEMO","Virtual trading")}
+ </div>
+
+ <div class="card">
+  <div class="card-title">CLUB 91 ECOSYSTEM</div>
+  <p class="sub">Анализируй рынок. Проверяй сценарии.
+  Управляй риском. Развивай собственную торговую систему.</p>
+  <a class="btn" href="dashboard.html">ОТКРЫТЬ DASHBOARD</a>
+ </div>`;
+}
+
+function render(){
+ const app=$("#app");
+ if(!app)return;
+
+ const pages={
+  terminal:terminalMarkup,
+  dashboard:dashboardMarkup,
+  ai:aiMarkup,
+  markets:marketsMarkup,
+  signals:signalsMarkup,
+  portfolio:portfolioMarkup,
+  academy:academyMarkup,
+  profile:profileMarkup,
+  performance:performanceMarkup,
+  backtest:backtestMarkup,
+  home:homeMarkup
+ };
+
+ const renderPage=pages[page]||dashboardMarkup;
+ app.innerHTML=shell(renderPage());
+
+ bindEvents();
+
+ if(page==="terminal"){
+  bindChart();
+  if(!currentCandles.length)loadChart();
+ }
+}
+
+function bindEvents(){
+ const open=$("#open-demo");
+ if(open)open.addEventListener("click",openDemo);
+
+ $$("#refresh-analysis").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+   loadChart();
+  });
+ });
+
+ $$("[data-market]").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+   const symbol=btn.dataset.market;
    if(!symbol)return;
 
    state.symbol=symbol;
    save();
-
-   if(page==="markets"){
-    render();
-   }else{
-    location.href="terminal.html";
-   }
-  });
- });
-
- $$("[data-watch]").forEach(button=>{
-  button.addEventListener("click",()=>{
-   const symbol=button.dataset.watch;
-   if(!symbol)return;
-
-   if(state.watch.includes(symbol)){
-    state.watch=state.watch.filter(x=>x!==symbol);
-   }else{
-    state.watch.push(symbol);
-   }
-
-   save();
-   render();
-  });
- });
-}
-
-function bindTerminal(){
- const symbolSelect=$("#symbolSelect");
- const intervalSelect=$("#intervalSelect");
- const riskInput=$("#riskInput");
-
- if(symbolSelect){
-  symbolSelect.value=state.symbol;
-
-  symbolSelect.addEventListener("change",()=>{
-   state.symbol=symbolSelect.value;
-   save();
-   loadChart();
-  });
- }
-
- if(intervalSelect){
-  intervalSelect.value=state.interval;
-
-  intervalSelect.addEventListener("change",()=>{
-   state.interval=intervalSelect.value;
-   save();
-   loadChart();
-  });
- }
-
- if(riskInput){
-  riskInput.value=state.risk;
-
-  riskInput.addEventListener("input",()=>{
-   const value=Number(riskInput.value);
-
-   if(Number.isFinite(value)){
-    state.risk=Math.max(0.1,Math.min(5,value));
-    save();
-   }
-
-   const output=$("#riskValue");
-   if(output)output.textContent=state.risk+"%";
-  });
- }
-
- $$("[data-interval]").forEach(button=>{
-  button.addEventListener("click",()=>{
-   state.interval=button.dataset.interval;
-   save();
+   currentCandles=[];
+   lastAnalysis=null;
    render();
   });
  });
 
- $$("[data-symbol]").forEach(button=>{
-  button.addEventListener("click",()=>{
-   state.symbol=button.dataset.symbol;
-   save();
-   render();
+ $$("[data-close]").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+   closeDemo(btn.dataset.close);
   });
  });
 
- $$("[data-open]").forEach(button=>{
-  button.addEventListener("click",()=>{
-   openDemo(button.dataset.open);
-  });
- });
-
- $$("[data-close]").forEach(button=>{
-  button.addEventListener("click",()=>{
-   closeDemo(Number(button.dataset.close));
-  });
- });
-
- bindChart();
-}
-
-function bindCommon(){
- $$("[data-page-link]").forEach(button=>{
-  button.addEventListener("click",()=>{
-   const target=button.dataset.pageLink;
-   if(target)location.href=target;
-  });
- });
-
- $$("[data-reset-demo]").forEach(button=>{
-  button.addEventListener("click",()=>{
-   const confirmed=confirm(
-    "Сбросить демо-счёт и всю историю сделок?"
-   );
-
-   if(!confirmed)return;
+ $$("[data-reset-demo]").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+   if(!confirm("Сбросить демо-счёт и всю историю?"))return;
 
    state.balance=10000;
    state.positions=[];
    state.history=[];
    save();
+   currentCandles=[];
+   lastAnalysis=null;
    render();
   });
  });
 
- $$("[data-refresh]").forEach(button=>{
-  button.addEventListener("click",()=>{
+ const symbolSelect=$("#trade-symbol");
+ if(symbolSelect){
+  symbolSelect.value=state.symbol;
+  symbolSelect.addEventListener("change",()=>{
+   state.symbol=symbolSelect.value;
+   save();
+   currentCandles=[];
+   lastAnalysis=null;
    loadChart();
   });
- });
-}
-
-function dashboardMarkup(){
- const closed=state.history;
- const wins=closed.filter(p=>p.net>0).length;
- const losses=closed.filter(p=>p.net<0).length;
- const total=closed.reduce((sum,p)=>sum+(p.net||0),0);
- const winRate=closed.length
-  ?wins/closed.length*100
-  :0;
-
- return `
- <section class="page-head">
-  <div>
-   <div class="eyebrow">CLUB 91 / OVERVIEW</div>
-   <h1>Панель управления</h1>
-   <p class="sub">Состояние демо-счёта и торговой системы.</p>
-  </div>
-  <span class="chip">DEMO MODE</span>
- </section>
-
- <section class="grid">
-  ${stat("ДЕМО-БАЛАНС",money(state.balance))}
-  ${stat("ОТКРЫТЫЕ ПОЗИЦИИ",state.positions.length)}
-  ${stat("ЗАКРЫТЫЕ СДЕЛКИ",closed.length)}
-  ${stat("WIN RATE",fmt(winRate,1)+"%")}
- </section>
-
- <section class="grid">
-  <article class="card">
-   <div class="eyebrow">TRADE PERFORMANCE</div>
-   <h2 class="${total>=0?"positive":"negative"}">
-    ${money(total)}
-   </h2>
-   <p class="sub">Общий результат закрытых демо-сделок.</p>
-  </article>
-
-  <article class="card">
-   <div class="eyebrow">TRADE STATISTICS</div>
-   <h3 class="positive">Плюсовых: ${wins}</h3>
-   <h3 class="negative">Минусовых: ${losses}</h3>
-   <p class="sub">Статистика не гарантирует будущих результатов.</p>
-  </article>
- </section>
-
- <section class="card">
-  <div class="row">
-   <div>
-    <div class="eyebrow">ACTIVE POSITIONS</div>
-    <h2>Открытые позиции</h2>
-   </div>
-   <a class="btn" href="terminal.html">Терминал</a>
-  </div>
-  ${positionsTable()}
- </section>`;
-}
-
-function aiMarkup(){
- return `
- <section class="page-head">
-  <div>
-   <div class="eyebrow">CLUB 91 / AI CORE</div>
-   <h1>AI Analysis</h1>
-   <p class="sub">Технический анализ рынка и объяснение сигнала.</p>
-  </div>
-  <span class="chip">EMA / RSI / ATR</span>
- </section>
-
- <section class="card">
-  <div class="row">
-   <div>
-    <div class="eyebrow">SELECTED MARKET</div>
-    <h2>${symbolName(state.symbol)}</h2>
-    <p class="sub">${state.interval} timeframe</p>
-   </div>
-   <button class="btn primary" data-refresh>
-    Обновить анализ
-   </button>
-  </div>
-
-  <div id="aiAnalysis">
-   ${lastAnalysis?analysisCard(lastAnalysis):`
-    <div class="empty">Ожидание данных рынка...</div>
-   `}
-  </div>
- </section>
-
- <section class="card">
-  <div class="eyebrow">HOW IT WORKS</div>
-  <h2>Логика AI Core</h2>
-  <p>EMA 20 и EMA 50 помогают определить направление тренда.</p>
-  <p>RSI 14 оценивает импульс рынка.</p>
-  <p>ATR 14 используется для расчёта волатильности и уровней риска.</p>
-  <p class="sub">Это алгоритмический анализ, а не гарантия прибыльной сделки.</p>
- </section>`;
-}function terminalMarkup(){
- return `
- <section class="page-head">
-  <div>
-   <div class="eyebrow">CLUB 91 / TRADING TERMINAL</div>
-   <h1>Торговый терминал</h1>
-   <p class="sub">Анализ рынка, график и управление демо-позициями.</p>
-  </div>
-  <span class="chip">ТОЛЬКО ДЕМО</span>
- </section>
-
- <section class="grid">
-  ${stat("ДЕМО-БАЛАНС",money(state.balance))}
-  ${stat("ОТКРЫТЫЕ ПОЗИЦИИ",state.positions.length)}
-  ${stat("ИНСТРУМЕНТ",symbolName(state.symbol))}
- </section>
-
- <section class="card">
-  <div class="row">
-   <div>
-    <div class="eyebrow">MARKET SETTINGS</div>
-    <h2>Настройки рынка</h2>
-   </div>
-   <span class="chip">LIVE DATA</span>
-  </div>
-
-  <div class="grid">
-   <label>
-    <span class="sub">Инструмент</span>
-    <select id="symbolSelect">
-     ${["BTCUSDT","ETHUSDT","BNBUSDT","SOLUSDT","XRPUSDT","ADAUSDT","DOGEUSDT","AVAXUSDT"].map(s=>`
-      <option value="${s}" ${state.symbol===s?"selected":""}>${s}</option>
-     `).join("")}
-    </select>
-   </label>
-
-   <label>
-    <span class="sub">Таймфрейм</span>
-    <select id="intervalSelect">
-     ${["1m","5m","15m","1h","4h","1d"].map(t=>`
-      <option value="${t}" ${state.interval===t?"selected":""}>${t}</option>
-     `).join("")}
-    </select>
-   </label>
-
-   <label>
-    <span class="sub">Риск на сделку (%)</span>
-    <input id="riskInput" type="number" min="0.1" max="5" step="0.1" value="${state.risk}">
-    <small id="riskValue" class="sub">${state.risk}%</small>
-   </label>
-  </div>
- </section>
-
- <section class="card chart-card">
-  <div class="row">
-   <div>
-    <div class="eyebrow">PRICE ACTION</div>
-    <h2>${symbolName(state.symbol)}</h2>
-   </div>
-   <button class="btn" data-refresh>Обновить</button>
-  </div>
-  ${chartMarkup()}
- </section>
-
- <section class="card">
-  <div class="row">
-   <div>
-    <div class="eyebrow">AI CORE / MARKET INTELLIGENCE</div>
-    <h2>Результат анализа</h2>
-   </div>
-   <span class="chip">EMA · RSI · ATR</span>
-  </div>
-
-  <div id="aiAnalysis">
-   ${lastAnalysis?analysisCard(lastAnalysis):`
-    <div class="empty">Загрузка рыночных данных и расчёт сигнала...</div>
-   `}
-  </div>
-
-  <div class="grid">
-   <button class="btn primary" data-open="LONG"
-    ${!lastAnalysis||lastAnalysis.direction!=="LONG"?"disabled":""}>
-    Открыть LONG
-   </button>
-
-   <button class="btn danger" data-open="SHORT"
-    ${!lastAnalysis||lastAnalysis.direction!=="SHORT"?"disabled":""}>
-    Открыть SHORT
-   </button>
-  </div>
-
-  <p class="sub">Ордера виртуальные. Реальные средства не используются.</p>
- </section>
-
- <section class="card">
-  <div class="eyebrow">OPEN POSITIONS</div>
-  <h2>Активные сделки</h2>
-  ${positionsTable()}
- </section>`;
-}
-
-function signalsMarkup(){
- const a=lastAnalysis;
-
- return `
- <section class="page-head">
-  <div>
-   <div class="eyebrow">CLUB 91 / SIGNAL CENTER</div>
-   <h1>Торговые сигналы</h1>
-   <p class="sub">Текущий результат технического анализа.</p>
-  </div>
- </section>
-
- <section class="card">
-  <div class="row">
-   <div>
-    <div class="eyebrow">CURRENT SIGNAL</div>
-    <h2>${symbolName(state.symbol)}</h2>
-   </div>
-   <button class="btn primary" data-refresh>Сканировать</button>
-  </div>
-
-  ${a?analysisCard(a):`
-   <div class="empty">Данные анализа пока отсутствуют.</div>
-  `}
- </section>
-
- <section class="card">
-  <div class="eyebrow">WATCHLIST</div>
-  <h2>Мой список рынков</h2>
-  ${state.watch.map(s=>`
-   <div class="row watch-row">
-    <strong>${symbolName(s)}</strong>
-    <button class="btn" data-market="${s}">Открыть</button>
-   </div>
-  `).join("")}
- </section>`;
-}
-
-function portfolioMarkup(){
- const total=state.history.reduce((sum,p)=>sum+(p.net||0),0);
- const wins=state.history.filter(p=>p.net>0).length;
- const winRate=state.history.length
-  ?wins/state.history.length*100
-  :0;
-
- return `
- <section class="page-head">
-  <div>
-   <div class="eyebrow">CLUB 91 / PORTFOLIO</div>
-   <h1>Портфель</h1>
-   <p class="sub">Твои виртуальные средства и торговая история.</p>
-  </div>
-  <span class="chip">DEMO ACCOUNT</span>
- </section>
-
- <section class="grid">
-  ${stat("СВОБОДНЫЙ БАЛАНС",money(state.balance))}
-  ${stat("ОТКРЫТО ПОЗИЦИЙ",state.positions.length)}
-  ${stat("ОБЩИЙ NET P&L",money(total))}
-  ${stat("WIN RATE",fmt(winRate,1)+"%")}
- </section>
-
- <section class="card">
-  <div class="eyebrow">ACTIVE TRADES</div>
-  <h2>Открытые позиции</h2>
-  ${positionsTable()}
- </section>
-
- <section class="card">
-  <div class="eyebrow">TRADE HISTORY</div>
-  <h2>История сделок</h2>
-  ${historyTable()}
- </section>
-
- <section class="card">
-  <button class="btn danger" data-reset-demo>
-   Сбросить демо-счёт
-  </button>
- </section>`;
-}
-
-function profileMarkup(){
- return `
- <section class="page-head">
-  <div>
-   <div class="eyebrow">CLUB 91 / ACCOUNT</div>
-   <h1>Профиль</h1>
-   <p class="sub">Локальные настройки демо-терминала.</p>
-  </div>
- </section>
-
- <section class="card">
-  <div class="eyebrow">ACCOUNT TYPE</div>
-  <h2>DEMO TRADER</h2>
-  <p class="sub">Данные сохраняются в локальном хранилище браузера.</p>
- </section>
-
- <section class="card">
-  <div class="eyebrow">ACCOUNT BALANCE</div>
-  <h2>${money(state.balance)}</h2>
-  <p class="sub">Виртуальный баланс. Это не реальные деньги.</p>
- </section>
-
- <section class="card">
-  <button class="btn danger" data-reset-demo>
-   Сбросить данные демо-счёта
-  </button>
- </section>`;
-}
-
-function render(){
- let content="";
-
- switch(page){
-  case "home":
-   content=`
-    <section class="page-head">
-     <div>
-      <div class="eyebrow">CLUB 91 / INTELLIGENCE PLATFORM</div>
-      <h1>Торгуй умнее.</h1>
-      <p class="sub">Анализ рынка, торговые сигналы и управление рисками в одном терминале.</p>
-     </div>
-     <span class="chip">AI CORE</span>
-    </section>
-
-    <section class="grid">
-     ${stat("ДЕМО-БАЛАНС",money(state.balance))}
-     ${stat("АКТИВНЫЕ ПОЗИЦИИ",state.positions.length)}
-     ${stat("РЫНОК",symbolName(state.symbol))}
-    </section>
-
-    <section class="card">
-     <div class="eyebrow">MARKET INTELLIGENCE</div>
-     <h2>Твоя торговая система</h2>
-     <p class="sub">Изучай графики, проверяй сигналы и тестируй стратегию без риска реальными средствами.</p>
-     <a class="btn primary" href="terminal.html">Перейти к сделкам</a>
-    </section>
-
-    <section class="grid">
-     <article class="card">
-      <h2>AI Core</h2>
-      <p class="sub">Технический анализ EMA, RSI и ATR.</p>
-      <a class="btn" href="ai.html">Открыть AI</a>
-     </article>
-     <article class="card">
-      <h2>Рынки</h2>
-      <p class="sub">Выбирай торговые инструменты.</p>
-      <a class="btn" href="markets.html">Смотреть рынки</a>
-     </article>
-     <article class="card">
-      <h2>Академия</h2>
-      <p class="sub">Изучай основы анализа и управления риском.</p>
-      <a class="btn" href="academy.html">Учиться</a>
-     </article>
-    </section>`;
-   break;
-
-  case "dashboard":
-   content=dashboardMarkup();
-   break;
-
-  case "terminal":
-   content=terminalMarkup();
-   break;
-
-  case "ai":
-   content=aiMarkup();
-   break;
-
-  case "markets":
-   content=marketsMarkup();
-   break;
-
-  case "signals":
-   content=signalsMarkup();
-   break;
-
-  case "portfolio":
-   content=portfolioMarkup();
-   break;
-
-  case "profile":
-   content=profileMarkup();
-   break;
-
-  case "academy":
-   content=academyMarkup();
-   break;
-
-  case "performance":
-   content=performanceMarkup();
-   break;
-
-  case "backtest":
-   content=backtestMarkup();
-   break;
-
-  default:
-   content=dashboardMarkup();
  }
 
- shell(content);
-
- bindCommon();
-
- if(page==="terminal"){
-  bindTerminal();
-  loadChart();
- }
-
- if(page==="markets"||page==="signals"){
-  bindMarkets();
- }
-
- if(page==="academy"){
-  bindAcademy();
- }
-
- if(page==="performance"){
-  bindPerformance();
- }
-
- if(page==="backtest"){
-  bindBacktest();
- }
-}function academyMarkup(){
- const academy=state.academy||{
-  completed:[],
-  quizBest:0,
-  practice:0
- };
-
- const lessons=[
-  {
-   id:"basics",
-   title:"Основы трейдинга",
-   description:"Свечи, тренды, поддержка и сопротивление."
-  },
-  {
-   id:"indicators",
-   title:"Технические индикаторы",
-   description:"EMA, RSI и ATR: что показывают индикаторы."
-  },
-  {
-   id:"risk",
-   title:"Управление риском",
-   description:"Стоп-лосс, тейк-профит и размер позиции."
-  },
-  {
-   id:"psychology",
-   title:"Психология торговли",
-   description:"Дисциплина, эмоции и торговый план."
-  }
- ];
-
- return `
- <section class="page-head">
-  <div>
-   <div class="eyebrow">CLUB 91 / ACADEMY</div>
-   <h1>Академия</h1>
-   <p class="sub">Изучай рынок и развивай торговые навыки.</p>
-  </div>
-  <span class="chip">LEARNING MODE</span>
- </section>
-
- <section class="grid">
-  ${stat("ЗАВЕРШЕНО УРОКОВ",academy.completed.length)}
-  ${stat("ЛУЧШИЙ РЕЗУЛЬТАТ",academy.quizBest+"%")}
-  ${stat("ПРАКТИКА",academy.practice)}
- </section>
-
- <section class="grid">
-  ${lessons.map(lesson=>`
-   <article class="card">
-    <div class="eyebrow">TRAINING MODULE</div>
-    <h2>${lesson.title}</h2>
-    <p class="sub">${lesson.description}</p>
-    <button class="btn ${academy.completed.includes(lesson.id)?"primary":""}"
-     data-lesson="${lesson.id}">
-     ${academy.completed.includes(lesson.id)?"Пройдено":"Отметить изученным"}
-    </button>
-   </article>
-  `).join("")}
- </section>
-
- <section class="card">
-  <div class="eyebrow">KNOWLEDGE CHECK</div>
-  <h2>Мини-тест</h2>
-  <p>Для чего нужен Stop Loss?</p>
-
-  <div class="quiz-options">
-   <button class="btn" data-answer="a">Для ограничения убытка</button>
-   <button class="btn" data-answer="b">Для увеличения плеча</button>
-   <button class="btn" data-answer="c">Для гарантии прибыли</button>
-  </div>
-
-  <p id="quizResult" class="sub"></p>
- </section>`;
-}
-
-function bindAcademy(){
- $$("[data-lesson]").forEach(button=>{
-  button.addEventListener("click",()=>{
-   const id=button.dataset.lesson;
-
-   if(!state.academy){
-    state.academy={
-     completed:[],
-     quizBest:0,
-     practice:0
-    };
-   }
-
-   if(!state.academy.completed.includes(id)){
-    state.academy.completed.push(id);
-    save();
-    render();
-   }
+ $$("[data-lesson]").forEach(btn=>{
+  btn.addEventListener("click",()=>{
+   const lesson=btn.dataset.lesson;
+   alert("Урок "+lesson+" будет добавлен в учебный модуль CLUB 91.");
   });
  });
+}/* =========================================
+   CLUB 91 · FINAL INITIALIZATION
+========================================= */
 
- $$("[data-answer]").forEach(button=>{
-  button.addEventListener("click",()=>{
-   const result=$("#quizResult");
-   if(!result)return;
-
-   if(button.dataset.answer==="a"){
-    result.textContent="Верно. Stop Loss ограничивает возможный убыток.";
-    result.className="positive";
-
-    state.academy=state.academy||{
-     completed:[],
-     quizBest:0,
-     practice:0
-    };
-
-    state.academy.quizBest=Math.max(
-     state.academy.quizBest||0,
-     100
-    );
-
-    save();
-   }else{
-    result.textContent="Неверно. Stop Loss нужен для ограничения убытка.";
-    result.className="negative";
-   }
-  });
- });
-}
-
-function performanceMarkup(){
- const history=state.history||[];
-
- const wins=history.filter(p=>p.net>0);
- const losses=history.filter(p=>p.net<0);
-
- const total=history.reduce(
-  (sum,p)=>sum+(Number(p.net)||0),0
- );
-
- const average=history.length?total/history.length:0;
-
- const winRate=history.length
-  ?wins.length/history.length*100
-  :0;
-
- const best=history.length
-  ?Math.max(...history.map(p=>Number(p.net)||0))
-  :0;
-
- const worst=history.length
-  ?Math.min(...history.map(p=>Number(p.net)||0))
-  :0;
-
- return `
- <section class="page-head">
-  <div>
-   <div class="eyebrow">CLUB 91 / PERFORMANCE</div>
-   <h1>Эффективность</h1>
-   <p class="sub">Статистика закрытых демо-сделок.</p>
-  </div>
-  <span class="chip">ANALYTICS</span>
- </section>
-
- <section class="grid">
-  ${stat("NET P&L",money(total))}
-  ${stat("WIN RATE",fmt(winRate,1)+"%")}
-  ${stat("СРЕДНИЙ РЕЗУЛЬТАТ",money(average))}
-  ${stat("ВСЕГО СДЕЛОК",history.length)}
- </section>
-
- <section class="grid">
-  <article class="card">
-   <div class="eyebrow">BEST TRADE</div>
-   <h2 class="positive">${money(best)}</h2>
-  </article>
-
-  <article class="card">
-   <div class="eyebrow">WORST TRADE</div>
-   <h2 class="negative">${money(worst)}</h2>
-  </article>
-
-  <article class="card">
-   <div class="eyebrow">WINNING TRADES</div>
-   <h2>${wins.length}</h2>
-  </article>
-
-  <article class="card">
-   <div class="eyebrow">LOSING TRADES</div>
-   <h2>${losses.length}</h2>
-  </article>
- </section>
-
- <section class="card">
-  <div class="eyebrow">TRADE HISTORY</div>
-  <h2>Последние сделки</h2>
-  ${historyTable()}
- </section>
-
- <p class="sub">Статистика основана только на сохранённой истории демо-счёта.</p>`;
-}
-
-function bindPerformance(){
- $$("[data-refresh]").forEach(button=>{
-  button.addEventListener("click",()=>{
-   render();
-  });
- });
-}
-
-function backtestMarkup(){
- return `
- <section class="page-head">
-  <div>
-   <div class="eyebrow">CLUB 91 / STRATEGY TESTER</div>
-   <h1>Бэктест</h1>
-   <p class="sub">Проверка алгоритма на исторических свечах.</p>
-  </div>
-  <span class="chip">HISTORICAL DATA</span>
- </section>
-
- <section class="card">
-  <div class="row">
-   <div>
-    <div class="eyebrow">TEST CONFIGURATION</div>
-    <h2>${symbolName(state.symbol)}</h2>
-    <p class="sub">Таймфрейм: ${state.interval}</p>
-   </div>
-   <button class="btn primary" id="runBacktest">
-    Запустить тест
-   </button>
-  </div>
-
-  <div id="backtestResult">
-   <div class="empty">
-    Нажми «Запустить тест», чтобы проверить стратегию.
-   </div>
-  </div>
- </section>`;
-}
-
-function runBacktest(){
- if(!currentCandles||currentCandles.length<60){
-  return `
-   <div class="empty">
-    Недостаточно исторических свечей для тестирования.
-   </div>`;
+// Исправленная карточка AI Core
+function analysisCard(a){
+ if(!a){
+  return '<div class="empty">Ожидание анализа рынка...</div>';
  }
 
- let balance=10000;
- let trades=0;
- let wins=0;
- let losses=0;
- let position=null;
-
- const candles=currentCandles;
-
- for(let i=55;i<candles.length;i++){
-  const sample=candles.slice(0,i+1);
-  const a=analyze(sample);
-
-  if(!a)continue;
-
-  const candle=candles[i];
-  const price=candle.close;
-
-  if(position){
-   let exit=null;
-
-   if(position.side==="LONG"){
-    if(candle.low<=position.sl)exit=position.sl;
-    else if(candle.high>=position.tp)exit=position.tp;
-   }else{
-    if(candle.high>=position.sl)exit=position.sl;
-    else if(candle.low<=position.tp)exit=position.tp;
-   }
-
-   if(exit!==null){
-    const pnl=(exit-position.entry)*position.qty*
-     (position.side==="LONG"?1:-1);
-
-    balance+=pnl;
-
-    if(pnl>0)wins++;
-    else losses++;
-
-    trades++;
-    position=null;
-   }
-  }
-
-  if(!position&&a.direction!=="WAIT"){
-   const entry=price;
-   const sl=a.sl;
-   const tp=a.tp;
-
-   const riskAmount=balance*0.01;
-   const distance=Math.abs(entry-sl);
-
-   if(distance<=0)continue;
-
-   const qty=riskAmount/distance;
-
-   position={
-    side:a.direction,
-    entry,
-    sl,
-    tp,
-    qty
-   };
-  }
- }
-
- const net=balance-10000;
- const winRate=trades?wins/trades*100:0;
+ const direction=a.direction||"WAIT";
+ const score=direction==="LONG"
+  ?a.longScore
+  :direction==="SHORT"
+   ?a.shortScore
+   :Math.max(a.longScore||0,a.shortScore||0);
 
  return `
- <div class="grid">
-  <article class="card">
-   <div class="eyebrow">START BALANCE</div>
-   <h2>$10,000.00</h2>
-  </article>
-
-  <article class="card">
-   <div class="eyebrow">FINAL BALANCE</div>
-   <h2>${money(balance)}</h2>
-  </article>
-
-  <article class="card">
-   <div class="eyebrow">NET RESULT</div>
-   <h2 class="${net>=0?"positive":"negative"}">${money(net)}</h2>
-  </article>
-
-  <article class="card">
-   <div class="eyebrow">WIN RATE</div>
-   <h2>${fmt(winRate,1)}%</h2>
-  </article>
-
-  <article class="card">
-   <div class="eyebrow">CLOSED TRADES</div>
-   <h2>${trades}</h2>
-  </article>
- </div>
-
- <p class="sub">
-  Тест использует исторические свечи и упрощённую модель исполнения.
-  Комиссии, проскальзывание и незакрытая последняя позиция не учитываются.
-  Результат не является прогнозом будущей доходности.
- </p>`;
+ <div class="analysis-card">
+  <div class="eyebrow">AI CORE SIGNAL</div>
+  <h2 class="${direction==="LONG"?"positive":direction==="SHORT"?"negative":""}">
+   ${direction}
+  </h2>
+  <div class="grid three">
+   <div><span class="sub">CONFIDENCE</span><b>${fmt(a.confidence||0)}%</b></div>
+   <div><span class="sub">SCORE</span><b>${fmt(score||0)}</b></div>
+   <div><span class="sub">RSI</span><b>${fmt(a.rsi||0,1)}</b></div>
+  </div>
+  <div class="list-row"><span>ENTRY</span><b>${fmt(a.entry||a.price,4)}</b></div>
+  <div class="list-row"><span>STOP LOSS</span><b>${fmt(a.sl||0,4)}</b></div>
+  <div class="list-row"><span>TAKE PROFIT</span><b>${fmt(a.tp||0,4)}</b></div>
+  <div class="list-row"><span>EMA 20</span><b>${fmt(a.ema20||0,4)}</b></div>
+  <div class="list-row"><span>EMA 50</span><b>${fmt(a.ema50||0,4)}</b></div>
+  <div class="sub">Причины сигнала:</div>
+  <ul>
+   ${(a.reasons||[]).map(r=>`<li>${r}</li>`).join("")}
+  </ul>
+ </div>`;
 }
 
-function bindBacktest(){
- const button=$("#runBacktest");
- if(!button)return;
+// Автоматическое обновление интерфейса
+function startAutoRefresh(){
+ if(scanTimer)clearInterval(scanTimer);
 
- button.addEventListener("click",()=>{
-  const result=$("#backtestResult");
-  if(!result)return;
-
-  result.innerHTML=`
-   <div class="empty">Выполняется тестирование...</div>
-  `;
-
-  result.innerHTML=runBacktest();
- });
-}
-
-function bindScan(){
- if(scanBusy)return;
-
- scanBusy=true;
-
- const symbols=state.watch.length
-  ?state.watch
-  :["BTCUSDT","ETHUSDT","SOLUSDT"];
-
- Promise.all(symbols.map(async symbol=>{
-  try{
-   const candles=await fetchKlines(symbol,state.interval);
-   return {
-    symbol,
-    analysis:analyze(candles)
-   };
-  }catch(error){
-   return {
-    symbol,
-    analysis:null
-   };
+ scanTimer=setInterval(()=>{
+  if(page==="terminal"&&!scanBusy){
+   loadChart();
   }
- })).then(results=>{
-  console.table(results.map(item=>({
-   symbol:item.symbol,
-   direction:item.analysis?.direction||"NO DATA",
-   confidence:item.analysis?.confidence||0
-  })));
- }).finally(()=>{
-  scanBusy=false;
- });
+ },60000);
 }
 
-render();
+// Запуск приложения
+function start(){
+ render();
+ startAutoRefresh();
+}
+
+// Защита от повторного запуска
+if(document.readyState==="loading"){
+ document.addEventListener("DOMContentLoaded",start,{once:true});
+}else{
+ start();
+}
 
 })();
