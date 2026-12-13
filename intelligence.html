@@ -43,8 +43,26 @@
 <div class="intel-panel"><div class="intel-panel-head"><div><small>PRICE MAP</small><h2>Ключевые уровни</h2></div></div><div class="intel-level" id="resistance"><span>Сопротивление</span><b>—</b></div><div class="intel-level"><span>Текущая цена</span><b id="level-price">—</b></div><div class="intel-level" id="support"><span>Поддержка</span><b>—</b></div><p class="intel-footnote">Локальные экстремумы последних закрытых свечей. Это ориентиры, а не гарантированные зоны реакции цены.</p></div>
 </section>
 <section class="intel-grid-lower">
+<div class="intel-panel">
+ <div class="intel-panel-head"><div><small>MARKET FLOW · SPOT ORDER BOOK</small><h2>Баланс стакана</h2></div><span id="flow-status" class="intel-status">CONNECTING</span></div>
+ <p class="intel-footnote">Снимок первых 20 уровней публичного спотового стакана. Это не поток исполненных сделок и не гарантия направления цены.</p>
+ <div class="intel-mini-grid">
+  <div><small>BID DEPTH</small><b id="flow-bid">—</b></div>
+  <div><small>ASK DEPTH</small><b id="flow-ask">—</b></div>
+  <div><small>IMBALANCE</small><b id="flow-imbalance">—</b></div>
+  <div><small>SPREAD</small><b id="flow-spread">—</b></div>
+ </div>
+ <div class="intel-flow-track"><i id="flow-bid-bar"></i><i id="flow-ask-bar"></i></div>
+ <div class="intel-footnote" id="flow-note">Ожидание данных стакана…</div>
+</div>
+<div class="intel-panel">
+ <div class="intel-panel-head"><div><small>DEPTH SNAPSHOT</small><h2>Крупнейшие уровни</h2></div></div>
+ <div id="flow-levels" class="intel-flow-levels"><div class="intel-empty">Ожидание данных…</div></div>
+</div>
+</section>
+<section class="intel-grid-lower">
 <div class="intel-panel"><div class="intel-panel-head"><div><small>SCENARIO PLANNING</small><h2>Три возможных сценария</h2></div></div><div class="intel-scenario"><b>01 / Позитивный</b><p>Закрепление выше локального сопротивления, рост объёма и подтверждение импульса.</p></div><div class="intel-scenario"><b>02 / Негативный</b><p>Пробой локальной поддержки и сохранение давления продавцов.</p></div><div class="intel-scenario"><b>03 / Нейтральный</b><p>Цена остаётся между уровнями, факторы расходятся. Приоритет — наблюдение.</p></div></div>
-<div class="intel-panel"><div class="intel-panel-head"><div><small>DATA COVERAGE</small><h2>Что реально подключено</h2></div></div><div class="intel-coverage"><span>Свечи и технические индикаторы</span><b class="ok">ACTIVE</b></div><div class="intel-coverage"><span>Локальная структура цены</span><b class="ok">ACTIVE</b></div><div class="intel-coverage"><span>Стакан / потоки ордеров</span><b class="off">NOT CONNECTED</b></div><div class="intel-coverage"><span>Новости / календарь</span><b class="off">NOT CONNECTED</b></div><div class="intel-coverage"><span>Forex / Stocks fundamentals</span><b class="off">NOT CONNECTED</b></div><p class="intel-footnote">Неподключённые источники явно отмечены. Никаких нарисованных «институциональных потоков» из воздуха.</p></div>
+<div class="intel-panel"><div class="intel-panel-head"><div><small>DATA COVERAGE</small><h2>Что реально подключено</h2></div></div><div class="intel-coverage"><span>Свечи и технические индикаторы</span><b class="ok">ACTIVE</b></div><div class="intel-coverage"><span>Локальная структура цены</span><b class="ok">ACTIVE</b></div><div class="intel-coverage"><span>Стакан / snapshot top 20</span><b id="flow-coverage-status" class="off">CONNECTING</b></div><div class="intel-coverage"><span>Новости / календарь</span><b class="off">NOT CONNECTED</b></div><div class="intel-coverage"><span>Forex / Stocks fundamentals</span><b class="off">NOT CONNECTED</b></div><p class="intel-footnote">Неподключённые источники явно отмечены. Никаких нарисованных «институциональных потоков» из воздуха.</p></div>
 </section>
 <footer class="intel-footer">CLUB 91 · RESEARCH TERMINAL · Только исследовательский и учебный режим. Не финансовый совет. Балл 0–100 отражает согласованность технических факторов, а не вероятность прибыли. Исторические результаты не гарантируют будущих.</footer>
 </main></div>
