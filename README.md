@@ -86,3 +86,10 @@ All progress and demo history remain local to the current browser. No real-money
 ## Project documentation
 - `docs/TECHNICAL_AUDIT.md` — текущие результаты технического аудита.
 - `docs/PRODUCT_ROADMAP.md` — этапы развития до production-ready продукта.
+
+
+## Quality checks
+- GitHub Actions workflow: `.github/workflows/club91-quality.yml`.
+- Checks JavaScript syntax for `app.js` and `intelligence.js`.
+- Runs `scripts/validate.mjs` to verify page wiring, key demo functions, research-panel selectors and the absence of real exchange order endpoints.
+- The latest recorded quality run passed: 49129464527.
