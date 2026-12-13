@@ -11,11 +11,11 @@ Reviewed the main page, dashboard, terminal, AI Core, Market Intelligence, marke
 |---|---|---|
 | Static multi-page UI | Implemented | GitHub Pages; shared app shell and dedicated research page |
 | Royal black/gold theme | Implemented | Consolidated design overrides in style.css |
-| Market candles | Implemented | Binance REST, OKX REST fallback |
+| Market candles | Implemented | Shared adapter, Binance primary, OKX fallback, validation, timeout/retry and freshness metadata |
 | Terminal live updates | Implemented | Binance kline WebSocket on terminal page |
 | AI Core | Implemented, rule-based | EMA, RSI, MACD, ATR, price structure, volume and HTF context |
 | Market Intelligence | Implemented | OHLCV analysis, local levels and conditional scenarios |
-| Spot order-book snapshot | Implemented | Binance depth, OKX books fallback, top 20 levels |
+| Spot order-book snapshot | Implemented | Shared adapter, Binance depth, OKX books fallback, top 20 levels and fetch timestamp |
 | Backtesting | Prototype | EMA 20/50, closed candles, next-open execution, modeled fees/slippage |
 | Performance analytics | Prototype | Local trade journal and summary metrics |
 | Academy | Prototype | Local lesson progress and knowledge check |
@@ -47,7 +47,7 @@ Reviewed the main page, dashboard, terminal, AI Core, Market Intelligence, marke
 
 ## Known limitations and risks
 - Browser local storage is not durable cloud storage and does not sync across devices.
-- Public market APIs may rate-limit, change access policies or become unavailable.
+- Public market APIs may rate-limit, change access policies or become unavailable. The shared adapter retries transient failures once, paces requests and falls back between providers, but cannot guarantee provider uptime.
 - The order-book panel is a point-in-time snapshot of top levels, not executed order flow.
 - The AI score is factor confluence, not a probability of success.
 - The backtest is a simplified educational model. It does not yet include full spread/depth simulation, funding, exchange-specific fee tiers, partial fills, portfolio sizing constraints, walk-forward validation or independent out-of-sample evaluation.
