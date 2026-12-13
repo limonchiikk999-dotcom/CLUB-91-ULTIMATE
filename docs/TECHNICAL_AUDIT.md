@@ -35,12 +35,15 @@ Reviewed the main page, dashboard, terminal, AI Core, Market Intelligence, marke
 7. Corrected performance Profit Factor to use gross trade P/L rather than net P/L after fees.
 
 ## Verification performed
-- Main GitHub Pages URL opened successfully.
+- Main GitHub Pages URL and all 11 application pages opened successfully.
 - Terminal chart rendered with public BTC/USDT candle data.
-- AI Scan completed and returned a WAIT result in the tested session.
-- No trade button was clicked during browser verification.
-- Market Flow integration was added after that browser run; it still requires a separate live verification.
-- Final deployment status must be checked after the latest commits. A successful static build does not prove every external data provider is available in every region.
+- AI Scan completed; the result card displayed both LONG and SHORT contributions and explained the WAIT threshold.
+- EMA backtest completed and displayed net return, profit factor, realized max drawdown and ending equity.
+- Market Flow loaded a live OKX spot order-book snapshot with BID/ASK depth, imbalance and spread.
+- Dashboard, Markets, Signals, Portfolio, Academy, Performance and Profile passed read-only browser smoke checks.
+- No trade or reset controls were clicked during verification.
+- GitHub Actions quality workflow run 49129464527 passed both JavaScript syntax checks and the static application-wiring validator.
+- Public data availability can still vary by provider, region and time.
 
 ## Known limitations and risks
 - Browser local storage is not durable cloud storage and does not sync across devices.
