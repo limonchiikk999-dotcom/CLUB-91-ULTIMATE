@@ -164,68 +164,111 @@ function atr(c,p=14){
  out[p]=v;
  for(let i=p+1;i<c.length;i++){v=(v*(p-1)+tr[i])/p;out[i]=v;}
  return out;
-   }function analyze(c){
- if(!c||c.length<60) throw Error("Недостаточно свечей для анализа");
+   }
 
- const close=c.map(x=>x.close);
- const e20=ema(close,20);
- const e50=ema(close,50);
- const rr=rsi(close,14);
- const aa=atr(c,14);
- const i=c.length-1;
+function analyze(c){
+ if(!Array.isArray(c)||c.length<70) throw Error("Недостаточно свечей для анализа");
 
- const price=close[i];
- const fast=e20[i];
- const slow=e50[i];
- const rv=rr[i];
- const av=aa[i];
+ // Не используем незакрытую последнюю свечу: её значения ещё меняются.
+ const tfMs={"1m":60000,"5m":300000,"15m":900000,"1h":3600000,"4h":14400000,"1d":86400000}[state.interval]||900000;
+ let data=c.slice();
+ const lastBar=data.at(-1);
+ if(lastBar && Date.now() < lastBar.time*1000+tfMs-1500) data=data.slice(0,-1);
+ if(data.length<60) throw Error("Недостаточно закрытых свечей. Подожди закрытия текущей.");
 
- let long=0,short=0,reasons=[];
+ const close=data.map(x=>x.close);
+ const e20=ema(close,20), e50=ema(close,50);
+ const rr=rsi(close,14), aa=atr(data,14);
+ const e12=ema(close,12), e26=ema(close,26);
+ const i=data.length-1, prev=i-1, slope=i-5;
+ const price=close[i], fast=e20[i], slow=e50[i], rv=rr[i], av=aa[i];
+ if(![price,fast,slow,rv,av].every(Number.isFinite)) throw Error("Индикаторы ещё не рассчитаны");
 
- if(fast>slow){
-  long+=2;
-  reasons.push("EMA 20 выше EMA 50: краткосрочный тренд восходящий.");
- }else{
-  short+=2;
-  reasons.push("EMA 20 ниже EMA 50: краткосрочный тренд нисходящий.");
- }
+ const macdNow=e12[i]-e26[i];
+ const macdPrev=e12[prev]-e26[prev];
+ const macdSignalSeries=ema(close.map((_,n)=>n>=25?e12[n]-e26[n]:0).slice(25),9);
+ const macdSignal=macdSignalSeries.at(-1);
+ const macdHist=macdNow-macdSignal;
+ const prevSignal=macdSignalSeries.at(-2);
+ const prevHist=macdPrev-prevSignal;
 
- if(price>fast){
-  long++;
-  reasons.push("Цена находится выше EMA 20.");
- }else{
-  short++;
-  reasons.push("Цена находится ниже EMA 20.");
- }
+ const recent=data.slice(-12), first=recent.slice(0,6), second=recent.slice(6);
+ const maxHigh=a=>Math.max(...a.map(x=>x.high));
+ const minLow=a=>Math.min(...a.map(x=>x.low));
+ const higherHigh=maxHigh(second)>maxHigh(first);
+ const higherLow=minLow(second)>minLow(first);
+ const lowerHigh=maxHigh(second)<maxHigh(first);
+ const lowerLow=minLow(second)<minLow(first);
+ const structureLong=higherHigh&&higherLow;
+ const structureShort=lowerHigh&&lowerLow;
 
- if(rv>50&&rv<70){
-  long++;
-  reasons.push("RSI подтверждает положительный импульс.");
- }else if(rv<50&&rv>30){
-  short++;
-  reasons.push("RSI подтверждает отрицательный импульс.");
- }else if(rv>=70){
-  reasons.push("RSI показывает возможную перекупленность.");
- }else if(rv<=30){
-  reasons.push("RSI показывает возможную перепроданность.");
- }
+ const volumes=data.slice(-21,-1).map(x=>x.volume||0);
+ const avgVolume=volumes.length?volumes.reduce((a,b)=>a+b,0)/volumes.length:0;
+ const volumeRatio=avgVolume>0?(data[i].volume||0)/avgVolume:0;
+ const candleUp=data[i].close>data[i].open;
+ const candleDown=data[i].close<data[i].open;
+ const atrPct=av/price*100;
 
- const direction=long>short?"LONG":short>long?"SHORT":"WAIT";
- const confidence=Math.round(
-  Math.max(long,short)/4*100
- );
+ let long=0,short=0;
+ const reasons=[],factors=[];
+ const addFactor=(name,l,s,detail)=>{
+  long+=l; short+=s;
+  factors.push({name,long:l,short:s,detail});
+ };
+ const trendLong=(fast>slow?1:0)+(price>fast?1:0)+(fast>e20[slope]?1:0);
+ const trendShort=(fast<slow?1:0)+(price<fast?1:0)+(fast<e20[slope]?1:0);
+ addFactor("Тренд EMA",trendLong===3?25:trendLong===2?17:trendLong===1?8:0,
+  trendShort===3?25:trendShort===2?17:trendShort===1?8:0,
+  "EMA 20/50, положение цены и наклон EMA 20");
+ if(trendLong>=2) reasons.push("Трендовые условия поддерживают LONG: EMA и цена согласованы.");
+ if(trendShort>=2) reasons.push("Трендовые условия поддерживают SHORT: EMA и цена согласованы.");
+
+ const rsiLong=rv>=52&&rv<=68?20:(rv>50&&rv<72?10:rv>72?3:0);
+ const rsiShort=rv>=32&&rv<=48?20:(rv>28&&rv<50?10:rv<28?3:0);
+ addFactor("RSI / импульс",rsiLong,rsiShort,"RSI 14 с нейтральной зоной и штрафом за крайние значения");
+ if(rv>=70) reasons.push("RSI близок к зоне перекупленности: погоня за LONG может быть запоздалой.");
+ else if(rv<=30) reasons.push("RSI близок к зоне перепроданности: SHORT может быть запоздалым.");
+
+ const macdLong=macdHist>0?(macdHist>prevHist?20:13):0;
+ const macdShort=macdHist<0?(macdHist<prevHist?20:13):0;
+ addFactor("MACD",macdLong,macdShort,"Положение гистограммы и изменение импульса");
+ if(macdLong) reasons.push("MACD подтверждает положительный импульс.");
+ if(macdShort) reasons.push("MACD подтверждает отрицательный импульс.");
+
+ addFactor("Структура цены",structureLong?15:(higherHigh||higherLow?8:0),
+  structureShort?15:(lowerHigh||lowerLow?8:0),
+  "Сравнение последних локальных максимумов и минимумов");
+ if(structureLong) reasons.push("Последние локальные максимумы и минимумы формируют восходящую структуру.");
+ if(structureShort) reasons.push("Последние локальные максимумы и минимумы формируют нисходящую структуру.");
+
+ const volLong=volumeRatio>=1.1&&candleUp?10:(volumeRatio>=0.8&&candleUp?4:0);
+ const volShort=volumeRatio>=1.1&&candleDown?10:(volumeRatio>=0.8&&candleDown?4:0);
+ addFactor("Объём",volLong,volShort,"Текущий объём относительно среднего за 20 закрытых свечей");
+ if(volumeRatio<0.8) reasons.push("Объём ниже среднего: движение пока слабо подтверждено.");
+
+ const volatilityScore=atrPct>=0.15&&atrPct<=2.5?10:(atrPct>=0.08&&atrPct<=3.5?6:2);
+ addFactor("Волатильность",volatilityScore,volatilityScore,"ATR 14 в процентах от цены");
+ if(atrPct>3.5) reasons.push("Очень высокая относительная волатильность: риск резких движений повышен.");
+ if(atrPct<0.08) reasons.push("Волатильность низкая: потенциал движения может быть ограничен.");
+
+ const difference=Math.abs(long-short);
+ const direction=Math.max(long,short)>=58&&difference>=10?(long>short?"LONG":"SHORT"):"WAIT";
+ const score=Math.round(Math.max(long,short));
+ const confidence=score;
+ if(direction==="WAIT") reasons.push("Факторы недостаточно согласованы: базовый сценарий — ждать, а не входить.");
+ if(!reasons.length) reasons.push("Выраженного преимущества одной стороны пока нет.");
 
  const distance=Math.max(av*1.5,price*0.002);
  const entry=price;
- const sl=direction==="LONG"?entry-distance:
-  direction==="SHORT"?entry+distance:0;
- const tp=direction==="LONG"?entry+distance*2:
-  direction==="SHORT"?entry-distance*2:0;
+ const sl=direction==="LONG"?entry-distance:direction==="SHORT"?entry+distance:0;
+ const tp=direction==="LONG"?entry+distance*2:direction==="SHORT"?entry-distance*2:0;
 
  return {
-  price,ema20:fast,ema50:slow,rsi:rv,atr:av,
-  longScore:long,shortScore:short,
-  direction,confidence,entry,sl,tp,reasons
+  price,ema20:fast,ema50:slow,rsi:rv,atr:av,macd:macdNow,macdSignal,
+  volumeRatio,atrPct,structureLong,structureShort,
+  longScore:Math.round(long),shortScore:Math.round(short),
+  direction,score,confidence,entry,sl,tp,reasons,factors,
+  closedCandleTime:data[i].time
  };
 }
 
@@ -866,11 +909,12 @@ function render(){
   <div class="eyebrow">CLUB 91 / AI SCANNER</div>
   <h3>Анализ рыночной структуры</h3>
   <p class="sub">Запусти проверку последних доступных свечей.</p>
-  <div class="scan-ring" id="scan-ring"><span id="scan-percent">0%</span></div>
+  <div class="scan-ring" id="scan-ring"><span id="scan-percent">—</span></div>
+  <div class="scan-grade" id="scan-grade">ОЦЕНКА КАЧЕСТВА УСЛОВИЙ</div>
   <div class="scan-items">
   <div class="list-row"><span>RSI / Momentum</span><b id="scan-rsi">ОЖИДАНИЕ</b></div>
-  <div class="list-row"><span>EMA 20 / 50</span><b id="scan-ema">ОЖИДАНИЕ</b></div>
-  <div class="list-row"><span>ATR / Volatility</span><b id="scan-vol">ОЖИДАНИЕ</b></div>
+  <div class="list-row"><span>EMA / Trend</span><b id="scan-ema">ОЖИДАНИЕ</b></div>
+  <div class="list-row"><span>MACD / Volume</span><b id="scan-vol">ОЖИДАНИЕ</b></div>
   </div><button class="btn" id="run-scan">Запустить AI Scan</button>
   <div class="sub" id="scan-status">Сканирование ещё не запускалось.</div>
   </div><div id="analysis-result" style="margin-top:14px"></div></div></div>`;
@@ -1110,51 +1154,39 @@ async function runBacktest(){
 
 function bindBacktest(){
  $("#run-backtest")?.addEventListener("click",runBacktest);
-}// Исправленная карточка AI Core.
-// Использует реальные поля, которые возвращает analyze().
+}// Итоговая карточка анализа: балл отражает согласованность факторов, не вероятность прибыли.
 function analysisCard(a){
- const score=
-  a.direction==="LONG"?a.longScore:
-  a.direction==="SHORT"?a.shortScore:0;
-
+ const score=a.confidence??a.score??0;
+ const grade=a.direction==="LONG"?"СЦЕНАРИЙ LONG":
+  a.direction==="SHORT"?"СЦЕНАРИЙ SHORT":"ОЖИДАНИЕ · НЕ ВХОДИТЬ";
+ const rows=(a.factors||[]).map(f=>{
+  const side=a.direction==="SHORT"?f.short:f.long;
+  return `<div class="list-row"><span>${f.name}</span><b>${side}/${f.name==="Тренд EMA"?25:f.name==="RSI / импульс"||f.name==="MACD"?20:f.name==="Структура цены"?15:10}</b></div>`;
+ }).join("");
  return `
- <div class="card">
-  <div class="card-title">
-   AI CORE · RULE-BASED MODEL
-   <span class="tag warn">NOT LLM</span>
-  </div>
-
+ <div class="card ai-result-card">
+  <div class="card-title">CLUB 91 · MULTI-FACTOR ANALYSIS <span class="tag warn">RULE-BASED</span></div>
   <div class="signal-box">
-   <div class="sub">ТЕКУЩАЯ ОЦЕНКА</div>
-   <div class="signal-main ${a.direction.toLowerCase()}">
-    ${a.direction}
-   </div>
-   <div class="sub">
-    Условный score: ${score}/4 · не вероятность успеха
-   </div>
+   <div class="sub">РЫНОЧНЫЙ СЦЕНАРИЙ</div>
+   <div class="signal-main ${a.direction.toLowerCase()}">${grade}</div>
+   <div class="ai-score-line"><strong>${score}/100</strong><span>Согласованность факторов</span></div>
   </div>
-
   <div class="grid three">
    ${stat("RSI 14",fmt(a.rsi,1),"Momentum")}
-   ${stat("EMA 20",fmt(a.ema20,2),"Short trend")}
-   ${stat("ATR 14",fmt(a.atr,2),"Volatility")}
+   ${stat("MACD",fmt(a.macd,2),"Momentum")}
+   ${stat("ATR 14",fmt(a.atr,2),fmt(a.atrPct,2)+"% от цены")}
   </div>
-
-  <div class="panel-label">ПОЧЕМУ МОДЕЛЬ ВЫБРАЛА ЭТО</div>
-
-  ${
-   a.reasons.map(x=>`
-    <div class="list-row">
-     <span>${x}</span>
-     <span class="tag">DATA</span>
-    </div>
-   `).join("")
-  }
-
-  <div class="notice">
-   Анализ основан на EMA, RSI и ATR.
-   Это учебная модель, а не гарантия направления рынка.
-  </div>
+  <div class="panel-label">ВКЛАД ФАКТОРОВ В СЦЕНАРИЙ</div>
+  ${rows}
+  <div class="panel-label">ОБЪЯСНЕНИЕ АНАЛИЗА</div>
+  ${a.reasons.map(x=>`<div class="list-row"><span>${x}</span><span class="tag">DATA</span></div>`).join("")}
+  ${a.direction!=="WAIT"?`
+   <div class="grid three">
+    ${stat("ENTRY",fmt(a.entry,2),"Последняя закрытая свеча")}
+    ${stat("STOP LOSS",fmt(a.sl,2),"ATR-based")}
+    ${stat("TAKE PROFIT",fmt(a.tp,2),"Цель 2R")}
+   </div>`: ""}
+  <div class="notice">Оценка 0–100 показывает согласованность технических факторов, а не вероятность прибыльной сделки. Модель не учитывает новости, стакан, проскальзывание и все комиссии. Результаты необходимо проверять на независимых исторических данных.</div>
  </div>`;
 }
 
@@ -1202,91 +1234,50 @@ function bindAcademy(){
 function bindScan(){
  const btn=$("#run-scan");
  if(!btn)return;
-
  btn.onclick=()=>{
   if(scanBusy)return;
-
   if(!lastAnalysis){
    const status=$("#scan-status");
-   if(status){
-    status.textContent=
-     "Нет данных для анализа. Проверь подключение котировок.";
-   }
+   if(status)status.textContent="Нет данных для анализа. Проверь подключение котировок.";
    return;
   }
-
   scanBusy=true;
   btn.disabled=true;
-  btn.textContent="Выполняется анализ…";
-
-  const percent=$("#scan-percent");
-  const ring=$("#scan-ring");
-  const status=$("#scan-status");
-  const rsiLabel=$("#scan-rsi");
-  const emaLabel=$("#scan-ema");
-  const volLabel=$("#scan-vol");
-
-  [rsiLabel,emaLabel,volLabel].forEach(x=>{
-   if(x)x.textContent="ПРОВЕРКА";
-  });
-
+  btn.textContent="АНАЛИЗИРУЕМ РЫНОК…";
+  const percent=$("#scan-percent"),ring=$("#scan-ring"),status=$("#scan-status");
+  const grade=$("#scan-grade");
+  const labels=[$("#scan-rsi"),$("#scan-ema"),$("#scan-vol")];
+  labels.forEach(x=>{if(x)x.textContent="ПРОВЕРКА";});
+  if(grade)grade.textContent="СКАНИРОВАНИЕ РЫНОЧНЫХ ФАКТОРОВ";
   let progress=0;
-
   if(scanTimer)clearInterval(scanTimer);
-
   scanTimer=setInterval(()=>{
-   progress=Math.min(100,progress+5);
-
+   progress=Math.min(100,progress+4);
    if(percent)percent.textContent=progress+"%";
-
-   if(ring){
-    ring.style.setProperty(
-     "--scan-progress",
-     progress+"%"
-    );
-   }
-
-   if(progress>=30&&rsiLabel){
-    rsiLabel.textContent="ГОТОВО";
-   }
-
-   if(progress>=60&&emaLabel){
-    emaLabel.textContent="ГОТОВО";
-   }
-
-   if(progress>=85&&volLabel){
-    volLabel.textContent="ГОТОВО";
-   }
-
-   if(status){
-    status.textContent=
-     progress<100
-      ?"Проверка индикаторов и рыночных условий…"
-      :"Проверка завершена.";
-   }
-
+   if(ring)ring.style.setProperty("--scan-progress",progress+"%");
+   if(progress>=28&&labels[0])labels[0].textContent="ГОТОВО";
+   if(progress>=58&&labels[1])labels[1].textContent="ГОТОВО";
+   if(progress>=84&&labels[2])labels[2].textContent="ГОТОВО";
+   if(status)status.textContent=progress<100?"Проверка закрытых свечей, тренда, импульса и объёма…":"Расчёт итоговой оценки…";
    if(progress>=100){
-    clearInterval(scanTimer);
-    scanTimer=null;
-    scanBusy=false;
-
+    clearInterval(scanTimer);scanTimer=null;scanBusy=false;
+    const a=lastAnalysis;
+    const score=Math.max(0,Math.min(100,Number(a.confidence)||0));
+    if(percent)percent.textContent=score+"%";
+    if(ring)ring.style.setProperty("--scan-progress",score+"%");
+    if(grade)grade.textContent=a.direction==="WAIT"?"НЕТ ПОДТВЕРЖДЁННОГО ВХОДА":(a.direction==="LONG"?"СЦЕНАРИЙ LONG":"СЦЕНАРИЙ SHORT");
+    if(status)status.textContent=`Согласованность факторов: ${score}/100 · ${a.direction==="WAIT"?"лучше ждать":"учебный сценарий "+a.direction}`;
     btn.disabled=false;
-    btn.textContent="Повторить AI Scan";
-
+    btn.textContent="ПОВТОРИТЬ АНАЛИЗ";
     renderAnalysisBits();
-
     const result=$("#analysis-result");
-
-    if(result){
-     result.scrollIntoView({
-      behavior:"smooth",
-      block:"start"
-     });
-    }
+    if(result)result.scrollIntoView({behavior:"smooth",block:"start"});
    }
-  },120);
+  },90);
  };
-}// =====================================================
+}
+
+// =====================================================
 // START CLUB 91 ULTIMATE
 // =====================================================
 
