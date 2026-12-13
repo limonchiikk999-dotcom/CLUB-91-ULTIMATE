@@ -1099,6 +1099,7 @@ async function loadMarkets(){
  const rows=await Promise.all(state.watch.map(async s=>{
   try{
    const c=await fetchKlines(s,"15m",3);
+   setFeedStatus(c.meta||null);
    if(c.length<2)throw Error("Недостаточно данных");
 
    const last=c.at(-1);
