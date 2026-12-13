@@ -1,7 +1,7 @@
 (()=>{"use strict";
 const VERSION="1.0.0";
 const TIMEFRAMES={"1m":60000,"3m":180000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"2h":7200000,"4h":14400000,"6h":21600000,"8h":28800000,"12h":43200000,"1d":86400000,"3d":259200000,"1w":604800000,"1M":2592000000};
-const health={Binance:{status:"unknown",lastSuccess:null,lastError:null},OKX:{status:"unknown",lastSuccess:null,lastError:null}};
+const health={Binance:{status:"unknown",lastSuccess:null,lastError:null},OKX:{status:"unknown",lastSuccess:null,lastError:null},Coinbase:{status:"unknown",lastSuccess:null,lastError:null},Kraken:{status:"unknown",lastSuccess:null,lastError:null}};
 const inflight=new Map(),lastRequest=new Map();
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function candleInterval(tf){return TIMEFRAMES[tf]||900000;}
@@ -11,7 +11,7 @@ function mark(source,ok,error){
  if(ok){h.lastSuccess=Date.now();h.lastError=null;}
  else h.lastError=String(error?.message||error||"Unknown error").slice(0,180);
 }
-async function requestJson(url,source,{timeoutMs=9000,retries=1}={}){
+async function requestJson(url,source,{timeoutMs=6500,retries=0}={}){
  const key=url;
  if(inflight.has(key))return inflight.get(key);
  const task=(async()=>{
@@ -90,10 +90,25 @@ async function coinbaseCandles(symbol,tf,limit){
  const rows=r.data.map(row=>[row[0],row[3],row[2],row[1],row[4],row[5]]);
  return attachMeta(normalizeCandles(rows,"Coinbase"),r.source,r.fetchedAt,tf);
 }
+async function krakenCandles(symbol,tf,limit){
+ const interval={"1m":1,"5m":5,"15m":15,"1h":60,"4h":240,"1d":1440}[tf];
+ if(!interval)throw new Error("Kraken does not support timeframe "+tf);
+ const base=symbol.endsWith("USDT")?symbol.slice(0,-4):symbol;
+ const pair=({BTC:"XBTUSD",ETH:"ETHUSD",SOL:"SOLUSD",BNB:"BNBUSD"})[base];
+ if(!pair)throw new Error("Unsupported Kraken asset "+base);
+ const url="https://api.kraken.com/0/public/OHLC?pair="+pair+"&interval="+interval;
+ const r=await requestJson(url,"Kraken",{timeoutMs:6500,retries:0});
+ if(!r.data||r.data.error?.length)throw new Error((r.data?.error||["Invalid response"]).join(", "));
+ const key=Object.keys(r.data.result||{}).find(k=>k!=="last");
+ const raw=key?r.data.result[key]:null;
+ if(!Array.isArray(raw)||!raw.length)throw new Error("Kraken returned no candle data");
+ const rows=raw.slice(-Math.min(720,limit)).map(x=>[x[0],x[1],x[2],x[3],x[4],x[6]]);
+ return attachMeta(normalizeCandles(rows,"Kraken"),r.source,r.fetchedAt,tf);
+}
 async function getCandles(symbol,tf="15m",limit=250){
  if(!/^[A-Z0-9]{5,20}$/.test(symbol))throw new Error("Invalid market symbol");
  const errors=[];
- for(const provider of [binanceCandles,okxCandles,coinbaseCandles]){
+ for(const provider of [binanceCandles,okxCandles,coinbaseCandles,krakenCandles]){
   try{return await provider(symbol,tf,limit);}
   catch(error){errors.push(provider.name.replace("Candles","")+": "+error.message);}
  }
