@@ -1907,3 +1907,47 @@ body[data-page="ai"] .ai-score-line strong{
  body[data-page="ai"] .scan-ring{width:180px;height:180px}
  body[data-page="ai"] .scan-ring span{font-size:36px}
 }
+
+
+/* AI Analysis primary scanner button: royal gold neon */
+body[data-page="ai"] #run-scan{
+ width:100%;
+ min-height:50px;
+ margin:18px 0 12px;
+ border:1px solid rgba(255,222,151,.9);
+ border-radius:11px;
+ color:#fff1c8;
+ background:linear-gradient(110deg,#725018 0%,#c99735 38%,#f2d58c 52%,#a87520 100%);
+ background-size:200% 100%;
+ box-shadow:
+  0 0 8px rgba(235,190,92,.58),
+  0 0 20px rgba(224,171,67,.38),
+  inset 0 1px 0 rgba(255,245,210,.48);
+ text-shadow:0 1px 7px rgba(35,21,4,.9);
+ letter-spacing:.09em;
+ font-weight:900;
+ transition:background-position .35s ease,box-shadow .25s ease,transform .2s ease,filter .2s ease;
+}
+body[data-page="ai"] #run-scan:hover:not(:disabled){
+ background-position:100% 0;
+ color:#fff8e6;
+ filter:brightness(1.12);
+ transform:translateY(-2px);
+ box-shadow:
+  0 0 12px rgba(255,218,139,.78),
+  0 0 30px rgba(230,177,71,.55),
+  0 0 52px rgba(212,151,43,.22),
+  inset 0 1px 0 rgba(255,250,226,.65);
+}
+body[data-page="ai"] #run-scan:active:not(:disabled){
+ transform:translateY(0);
+ filter:brightness(.98);
+}
+body[data-page="ai"] #run-scan:disabled{
+ opacity:.72;
+ color:#f4dfb1;
+ border-color:rgba(222,183,112,.45);
+ background:linear-gradient(110deg,#59421e,#8d6a2d);
+ box-shadow:0 0 12px rgba(202,157,72,.2),inset 0 1px 0 rgba(255,230,174,.18);
+ cursor:wait;
+}
