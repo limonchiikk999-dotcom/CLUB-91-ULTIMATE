@@ -410,73 +410,91 @@ function updatePriceLine(price){
  });
 }
 
+function drawFallbackChart(c){
+ const el=$("#price-chart");
+ if(!el)return;
+ const width=Math.max(el.clientWidth||300,300);
+ const height=Math.max(el.clientHeight||320,300);
+ el.innerHTML="";
+ const canvas=document.createElement("canvas");
+ canvas.width=Math.floor(width* Math.min(window.devicePixelRatio||1,2));
+ canvas.height=Math.floor(height* Math.min(window.devicePixelRatio||1,2));
+ canvas.style.width="100%";
+ canvas.style.height="100%";
+ canvas.style.display="block";
+ el.appendChild(canvas);
+ const ctx=canvas.getContext("2d");
+ if(!ctx)return;
+ const scale=canvas.width/width;
+ ctx.scale(scale,scale);
+ ctx.fillStyle="#151519";ctx.fillRect(0,0,width,height);
+ const data=(c||[]).filter(x=>[x.time,x.open,x.high,x.low,x.close].every(Number.isFinite));
+ if(data.length<2){
+  ctx.fillStyle="#d6b56d";ctx.font="14px sans-serif";
+  ctx.fillText("Недостаточно свечей для графика",18,32);return;
+ }
+ const pad={top:18,right:68,bottom:28,left:12};
+ const plotW=width-pad.left-pad.right,plotH=height-pad.top-pad.bottom;
+ const min=Math.min(...data.map(x=>x.low)),max=Math.max(...data.map(x=>x.high));
+ const range=(max-min)||Math.max(max*0.001,1);
+ const y=v=>pad.top+(max-v)/range*plotH;
+ ctx.strokeStyle="#292930";ctx.lineWidth=1;
+ for(let i=0;i<=4;i++){
+  const yy=pad.top+plotH*i/4;
+  ctx.beginPath();ctx.moveTo(pad.left,yy);ctx.lineTo(width-pad.right,yy);ctx.stroke();
+  const val=max-range*i/4;
+  ctx.fillStyle="#92929b";ctx.font="10px sans-serif";ctx.fillText(val>=100?val.toFixed(0):val.toFixed(4),width-pad.right+7,yy+3);
+ }
+ const step=plotW/data.length,candleW=Math.max(2,Math.min(9,step*.66));
+ data.forEach((v,i)=>{
+  const x=pad.left+step*(i+.5),up=v.close>=v.open,color=up?"#31d69a":"#ff5148";
+  ctx.strokeStyle=color;ctx.fillStyle=color;ctx.lineWidth=1;
+  ctx.beginPath();ctx.moveTo(x,y(v.high));ctx.lineTo(x,y(v.low));ctx.stroke();
+  const top=y(Math.max(v.open,v.close)),bottom=y(Math.min(v.open,v.close));
+  ctx.fillRect(x-candleW/2,top,candleW,Math.max(1,bottom-top));
+ });
+ const last=data[data.length-1];
+ ctx.strokeStyle="#d6b56d";ctx.setLineDash([4,4]);
+ ctx.beginPath();ctx.moveTo(pad.left,y(last.close));ctx.lineTo(width-pad.right,y(last.close));ctx.stroke();ctx.setLineDash([]);
+ ctx.fillStyle="#d6b56d";ctx.font="bold 11px sans-serif";
+ ctx.fillText(last.close.toLocaleString("en-US",{maximumFractionDigits:2}),width-pad.right+5,y(last.close)-6);
+}
 function initChart(c){
  const el=$("#price-chart");
- if(!el||!window.LightweightCharts)return;
-
- if(chartResizeObserver){
-  chartResizeObserver.disconnect();
-  chartResizeObserver=null;
- }
+ if(!el)return;
+ if(chartResizeObserver){chartResizeObserver.disconnect();chartResizeObserver=null;}
  clearTradeLines();
-
- if(chart){
-  chart.remove();
-  chart=null;
-  candleSeries=null;
+ if(chart){chart.remove();chart=null;candleSeries=null;}
+ if(!window.LightweightCharts||typeof window.LightweightCharts.createChart!=="function"){
+  drawFallbackChart(c);
+  if(window.ResizeObserver){
+   chartResizeObserver=new ResizeObserver(()=>drawFallbackChart(currentCandles));
+   chartResizeObserver.observe(el);
+  }
+  return;
  }
-
  chart=LightweightCharts.createChart(el,{
-  width:Math.max(el.clientWidth,300),
-  height:Math.max(el.clientHeight,300),
-  layout:{
-   background:{color:"#151519"},
-   textColor:"#999"
-  },
-  grid:{
-   vertLines:{color:"#24242a"},
-   horzLines:{color:"#24242a"}
-  },
+  width:Math.max(el.clientWidth,300),height:Math.max(el.clientHeight,300),
+  layout:{background:{color:"#151519"},textColor:"#999"},
+  grid:{vertLines:{color:"#24242a"},horzLines:{color:"#24242a"}},
   rightPriceScale:{borderColor:"#333"},
-  timeScale:{
-   borderColor:"#333",
-   timeVisible:true,
-   secondsVisible:false
-  },
+  timeScale:{borderColor:"#333",timeVisible:true,secondsVisible:false},
   crosshair:{mode:0}
  });
-
  candleSeries=chart.addCandlestickSeries({
-  upColor:"#31d69a",
-  downColor:"#ff5148",
-  borderUpColor:"#31d69a",
-  borderDownColor:"#ff5148",
-  wickUpColor:"#31d69a",
-  wickDownColor:"#ff5148"
+  upColor:"#31d69a",downColor:"#ff5148",borderUpColor:"#31d69a",
+  borderDownColor:"#ff5148",wickUpColor:"#31d69a",wickDownColor:"#ff5148"
  });
-
- candleSeries.setData(c.map(x=>({
-  time:x.time,open:x.open,
-  high:x.high,low:x.low,close:x.close
- })));
-
+ candleSeries.setData(c.map(x=>({time:x.time,open:x.open,high:x.high,low:x.low,close:x.close})));
  chart.timeScale().fitContent();
-
  if(window.ResizeObserver){
   chartResizeObserver=new ResizeObserver(()=>{
-   if(chart&&el.clientWidth){
-    chart.applyOptions({
-     width:el.clientWidth,
-     height:Math.max(el.clientHeight,300)
-    });
-   }
+   if(chart&&el.clientWidth)chart.applyOptions({width:el.clientWidth,height:Math.max(el.clientHeight,300)});
   });
   chartResizeObserver.observe(el);
  }
-
  drawTradeLines();
 }
-
 function updateLiveCandle(k){
  if(!k||!candleSeries)return;
 
@@ -571,6 +589,8 @@ async function loadChart(){
   marketDataStale=Boolean(marketDataMeta?.stale);
   setFeedStatus(marketDataMeta);
   initChart(currentCandles);
+  const chartPrice=$("#chart-price");
+  if(chartPrice)chartPrice.textContent=`${symbolName(state.symbol)} · ${state.interval} · ${marketDataMeta?.source||"PUBLIC DATA"}`;
   const title=$("#chart-title");
   if(title)title.textContent=`${symbolName(state.symbol)} · ${state.interval}`;
   if(marketDataStale){
