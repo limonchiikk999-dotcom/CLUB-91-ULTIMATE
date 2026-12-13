@@ -13,13 +13,33 @@ const defaults = {
   academy:{completed:[],quizBest:0,practice:0}
 };
 
+function createDefaultState(){
+  return {
+    ...defaults,
+    positions:[],
+    history:[],
+    watch:[...defaults.watch],
+    academy:{...defaults.academy,completed:[]}
+  };
+}
+
 let state;
 try {
   const saved = JSON.parse(localStorage.getItem(STORE)||"{}");
-  state = {...defaults,...saved,
-    academy:{...defaults.academy,...(saved.academy||{})}
+  const fresh = createDefaultState();
+  state = {
+    ...fresh,
+    ...saved,
+    positions:Array.isArray(saved.positions)?saved.positions:[],
+    history:Array.isArray(saved.history)?saved.history:[],
+    watch:Array.isArray(saved.watch)?saved.watch:[...defaults.watch],
+    academy:{
+      ...fresh.academy,
+      ...(saved.academy||{}),
+      completed:Array.isArray(saved.academy?.completed)?saved.academy.completed:[]
+    }
   };
-} catch { state={...defaults}; }
+} catch { state=createDefaultState(); }
 
 function save(){
   localStorage.setItem(STORE,JSON.stringify(state));
@@ -593,7 +613,7 @@ function bindChart(){
  <div class="sub">Сила модели: ${a.score>0?"+":""}${a.score} · не вероятность успеха</div>
  </div><div class="grid three" style="margin-top:13px">
  ${stat("RSI 14",fmt(a.rsi,1),"Momentum")}
- ${stat("EMA 20",fmt(a.e20,2),"Trend")}
+ ${stat("EMA 20",fmt(a.ema20,2),"Trend")}
  ${stat("ATR 14",fmt(a.atr,2),"Volatility")}
  </div><div class="panel-label">ПОЧЕМУ МОДЕЛЬ ВЫБРАЛА ЭТО</div>
  ${a.reasons.map(x=>`<div class="list-row"><span>${x}</span><span class="tag">DATA</span></div>`).join("")}
@@ -1033,7 +1053,7 @@ function render(){
  if(page==="profile"){
   $("#reset-demo").onclick=()=>{
    if(confirm("Сбросить баланс, позиции, историю и прогресс обучения?")){
-    state={...defaults,academy:{...defaults.academy}};
+    state=createDefaultState();
     save();render();
    }
   };
