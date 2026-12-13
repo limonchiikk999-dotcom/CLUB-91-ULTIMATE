@@ -986,24 +986,29 @@ function render(){
  }
 
  if(page==="ai"){
-  html=head(page,"Объяснимый алгоритмический анализ. Модель не является подключённой LLM.")+
-  `<div class="grid two"><div>${chartMarkup()}</div>
-  <div><div id="scan-panel" class="card scan-card">
-  <div class="eyebrow">CLUB 91 / AI SCANNER</div>
-  <h3>Анализ рыночной структуры</h3>
-  <p class="sub">Запусти проверку последних доступных свечей.</p>
-  <div class="scan-ring" id="scan-ring"><span id="scan-percent">—</span></div>
-  <div class="scan-grade" id="scan-grade">ОЦЕНКА КАЧЕСТВА УСЛОВИЙ</div>
-  <div class="scan-items">
-  <div class="list-row"><span>RSI / Momentum</span><b id="scan-rsi">ОЖИДАНИЕ</b></div>
-  <div class="list-row"><span>EMA / Trend</span><b id="scan-ema">ОЖИДАНИЕ</b></div>
-  <div class="list-row"><span>MACD / Volume</span><b id="scan-vol">ОЖИДАНИЕ</b></div>
-  <div class="list-row"><span>Higher timeframe</span><b id="scan-htf">ОЖИДАНИЕ</b></div>
-  </div><button class="btn" id="run-scan">Запустить AI Scan</button>
-  <div class="sub" id="scan-status">Сканирование ещё не запускалось.</div>
-  </div><div id="analysis-result" style="margin-top:14px"></div></div></div>`;
+  html=head(page,"Сначала изучи график. Затем запусти глубокую проверку свежих рыночных данных.")+
+  `<div class="ai-entry-screen" id="ai-entry-screen">
+   <div class="ai-chart-intro"><span class="ai-kicker">CLUB 91 · LIVE MARKET VIEW</span><h2>Рыночная картина</h2><p>Выбери таймфрейм и изучи движение цены перед запуском AI Core.</p></div>
+   ${chartMarkup()}
+   <div class="card scan-card ai-launch-card" id="ai-launch-card">
+    <div class="eyebrow">♛ CLUB 91 / AI CORE</div>
+    <h3>Готов к глубокому анализу?</h3>
+    <p class="sub">Ядро получит свежие свечи, проверит старший таймфрейм и пересчитает все доступные факторы.</p>
+    <div class="scan-ring ai-preview-ring"><span>♛</span></div>
+    <div class="scan-grade">FRESH DATA · MULTI-FACTOR ANALYSIS</div>
+    <button class="btn" id="run-scan">ЗАПУСТИТЬ AI CORE <span aria-hidden="true">↗</span></button>
+    <div class="sub ai-launch-hint" id="scan-status">Результат появится после завершения реального анализа.</div>
+   </div>
+  </div>
+  <section class="ai-result-view" id="ai-result-view" hidden>
+   <div class="ai-result-heading"><div><div class="eyebrow">CLUB 91 · ANALYSIS REPORT</div><h2>Результат AI Core</h2><p>Сценарий рассчитан по последним доступным закрытым свечам.</p></div><button class="btn ghost" id="ai-run-again">↻ Повторить анализ</button></div>
+   <div class="ai-result-grid">
+    <div class="card ai-result-card"><div class="card-title">AI CORE · FINAL VERDICT</div><div id="analysis-result"><div class="empty">Ожидание результата…</div></div></div>
+    <div class="card ai-factor-card"><div class="card-title">РАЗБОР ФАКТОРОВ</div><div id="ai-factor-breakdown"><div class="empty">Факторы появятся после анализа.</div></div></div>
+   </div>
+   <div class="notice ai-method-note">Оценка 0–100 отражает согласованность технических факторов, а не вероятность прибыли. AI Core использует алгоритмическую модель, а не подключённую LLM. Сценарий учебный, не гарантия результата.</div>
+  </section>`;
  }
-
  if(page==="markets"){
   html=head(page,"Криптовалюты с публичными котировками.")+
   `<div class="notice">Если API недоступны, цены не подменяются выдуманными данными.</div>
@@ -1291,116 +1296,114 @@ function bindAcademy(){
  });
 }
 
+function animateAiRing(ring,percentNode,target,duration=4200){
+ const from=Number(ring.dataset.progress||0),to=Math.max(0,Math.min(100,target)),started=performance.now();
+ return new Promise(resolve=>{
+  const tick=now=>{
+   const t=Math.min(1,(now-started)/duration);
+   const eased=t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+   const value=from+(to-from)*eased;
+   ring.style.setProperty("--scan-progress",value+"%");
+   percentNode.textContent=String(Math.round(value)).padStart(2,"0")+"%";
+   ring.dataset.progress=String(value);
+   if(t<1)requestAnimationFrame(tick);
+   else resolve();
+  };
+  requestAnimationFrame(tick);
+ });
+}
 function bindScan(){
  const btn=$("#run-scan");
  if(!btn)return;
-
- btn.onclick=async()=>{
+ const launch=$("#ai-launch-card"),entry=$("#ai-entry-screen"),resultView=$("#ai-result-view");
+ const showResult=()=>{
+  if(launch)launch.hidden=true;
+  if(entry)entry.classList.add("ai-entry-complete");
+  if(resultView){
+   resultView.hidden=false;
+   requestAnimationFrame(()=>resultView.classList.add("is-visible"));
+  }
+  setTimeout(()=>{if(chart)chart.applyOptions({width:Math.max($("#price-chart")?.clientWidth||300,300)});},80);
+ };
+ const run=async()=>{
   if(scanBusy)return;
-  scanBusy=true;
-  btn.disabled=true;
-  btn.textContent="ПОДКЛЮЧАЕМСЯ К РЫНКУ…";
-
-  const percent=$("#scan-percent"),ring=$("#scan-ring");
-  const status=$("#scan-status"),grade=$("#scan-grade");
-  const labels=[$("#scan-rsi"),$("#scan-ema"),$("#scan-vol"),$("#scan-htf")];
-  const setProgress=value=>{
-   if(percent)percent.textContent=value+"%";
-   if(ring)ring.style.setProperty("--scan-progress",value+"%");
-  };
-
-  if(scanTimer){clearInterval(scanTimer);scanTimer=null;}
-  labels.forEach(x=>{if(x)x.textContent="ОЖИДАНИЕ";});
-  if(grade)grade.textContent="ЗАПРОС СВЕЖИХ РЫНОЧНЫХ ДАННЫХ";
-  setProgress(0);
-  if(status)status.textContent="Получаем новые свечи и подтверждение старшего таймфрейма…";
-
+  scanBusy=true;btn.disabled=true;
+  const overlay=document.createElement("div");
+  overlay.className="ai-scan-overlay";
+  overlay.setAttribute("role","status");overlay.setAttribute("aria-live","polite");
+  overlay.innerHTML=`<div class="ai-scan-backdrop"></div><div class="ai-scan-content">
+   <div class="ai-scan-crown">♛</div><div class="ai-scan-eyebrow">CLUB 91 · INTELLIGENCE ENGINE</div>
+   <h2>AI <em>CORE</em></h2><p class="ai-scan-subtitle">Глубокий анализ рыночной структуры</p>
+   <div class="ai-cinematic-ring" id="ai-cinematic-ring"><div class="ai-ring-inner"><span id="ai-cinematic-percent">00%</span><small>ANALYSIS SCORE</small></div></div>
+   <div class="ai-scan-stage-status" id="ai-scan-stage-status">ПОДКЛЮЧЕНИЕ К РЫНКУ</div>
+   <div class="ai-scan-stage-detail" id="ai-scan-stage-detail">Запрашиваем свежие свечи и контекст старшего таймфрейма…</div>
+   <div class="ai-scan-source" id="ai-scan-source">PUBLIC MARKET DATA · DEMO MODE</div>
+  </div>`;
+  document.body.appendChild(overlay);
+  document.body.classList.add("ai-scan-active");
+  const ring=$("#ai-cinematic-ring",overlay),percent=$("#ai-cinematic-percent",overlay);
+  const stage=$("#ai-scan-stage-status",overlay),detail=$("#ai-scan-stage-detail",overlay);
+  const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+  let analysis=null,meta=null;
   try{
+   stage.textContent="ПОДКЛЮЧЕНИЕ К РЫНКУ";
+   detail.textContent="Получаем новые свечи и контекст старшего таймфрейма…";
    const contextInterval={"1m":"5m","5m":"15m","15m":"1h","1h":"4h","4h":"1d","1d":"1w"}[state.interval]||"1h";
    const [fresh,context]=await Promise.all([
     fetchKlines(state.symbol,state.interval,250),
     fetchKlines(state.symbol,contextInterval,180).catch(()=>[])
    ]);
-
-   const meta=fresh.meta||null;
-   marketDataMeta=meta;
-   marketDataStale=Boolean(meta?.stale);
-   setFeedStatus(meta);
-
-   if(marketDataStale){
-    throw Error("Источник вернул устаревшие свечи. Новый анализ не выполнен.");
-   }
-
-   const result=analyze(fresh,context,contextInterval);
-   currentCandles=fresh;
-   lastAnalysis=result;
-
-   if(candleSeries){
-    candleSeries.setData(fresh.map(x=>({
-     time:x.time,open:x.open,high:x.high,low:x.low,close:x.close
-    })));
-    drawTradeLines();
-   }
-
+   meta=fresh.meta||null;
+   marketDataMeta=meta;marketDataStale=Boolean(meta?.stale);setFeedStatus(meta);
+   if(marketDataStale)throw Error("Источник вернул устаревшие свечи. Анализ не выполнен.");
+   stage.textContent="АНАЛИЗ РЫНОЧНЫХ ДАННЫХ";
+   detail.textContent="Проверяем EMA, RSI, MACD, структуру, объём, ATR и старший таймфрейм…";
+   await animateAiRing(ring,percent,18,900);
+   analysis=analyze(fresh,context,contextInterval);
+   currentCandles=fresh;lastAnalysis=analysis;
+   if(candleSeries)candleSeries.setData(fresh.map(x=>({time:x.time,open:x.open,high:x.high,low:x.low,close:x.close})));
    const priceBox=$("#chart-price");
-   if(priceBox)priceBox.textContent=`${money(result.price)} · RSI ${fmt(result.rsi,1)} · ATR ${fmt(result.atr,2)} · ${meta?.source||"PUBLIC FEED"}`;
-   renderAnalysisBits();
-
-   const factorStatus=(name)=>{
-    const f=result.factors.find(x=>x.name===name);
-    if(!f)return "НЕТ ДАННЫХ";
-    if(f.long>f.short)return "LONG ПОДТВЕРЖДЁН";
-    if(f.short>f.long)return "SHORT ПОДТВЕРЖДЁН";
-    return "НЕЙТРАЛЬНО";
-   };
-   const labelsText=[
-    factorStatus("RSI / импульс"),
-    factorStatus("Тренд EMA"),
-    factorStatus("Объём"),
-    factorStatus("Старший таймфрейм")
-   ];
-
-   if(grade)grade.textContent="СВЕЖИЕ ДАННЫЕ ПОЛУЧЕНЫ · АНАЛИЗИРУЕМ";
-   btn.textContent="ВЫПОЛНЯЕТСЯ АНАЛИЗ…";
-   let progress=0;
-   await new Promise(resolve=>{
-    scanTimer=setInterval(()=>{
-     progress=Math.min(100,progress+2);
-     setProgress(progress);
-     if(progress>=25&&labels[0])labels[0].textContent=labelsText[0];
-     if(progress>=48&&labels[1])labels[1].textContent=labelsText[1];
-     if(progress>=70&&labels[2])labels[2].textContent=labelsText[2];
-     if(progress>=88&&labels[3])labels[3].textContent=labelsText[3];
-     if(status)status.textContent=progress<100
-      ?"Сверяем импульс, тренд, структуру, объём и волатильность…"
-      :"Формируем итоговый сценарий…";
-     if(progress>=100){
-      clearInterval(scanTimer);scanTimer=null;resolve();
-     }
-    },45);
-   });
-
-   const score=Math.max(0,Math.min(100,Number(result.confidence)||0));
-   setProgress(score);
-   if(grade)grade.textContent=result.direction==="WAIT"
-    ?"НЕТ ПОДТВЕРЖДЁННОГО ВХОДА"
-    :(result.direction==="LONG"?"СЦЕНАРИЙ LONG":"СЦЕНАРИЙ SHORT");
-   if(status)status.textContent=`Свежие данные · ${meta?.source||"PUBLIC FEED"} · согласованность факторов ${score}/100 · ${result.direction==="WAIT"?"лучше ждать":"учебный сценарий "+result.direction}`;
-   btn.textContent="ПОВТОРИТЬ АНАЛИЗ";
-   renderAnalysisBits();
-   const analysisResult=$("#analysis-result");
-   if(analysisResult)analysisResult.scrollIntoView({behavior:"smooth",block:"start"});
+   if(priceBox)priceBox.textContent=`${money(analysis.price)} · RSI ${fmt(analysis.rsi,1)} · ATR ${fmt(analysis.atr,2)} · ${meta?.source||"PUBLIC FEED"}`;
+   const score=Math.max(0,Math.min(100,Number(analysis.confidence)||0));
+   stage.textContent="ФОРМИРУЕМ ИТОГОВЫЙ СЦЕНАРИЙ";
+   detail.textContent="Расчёт завершён. Показываем фактическую согласованность факторов.";
+   $("#ai-scan-source",overlay).textContent=`${(meta?.source||"PUBLIC FEED").toUpperCase()} · ${state.symbol} · ${state.interval}`;
+   await animateAiRing(ring,percent,score,Math.max(2600,score*48));
+   const box=$("#analysis-result");if(box)box.innerHTML=analysisCard(analysis);
+   const factors=$("#ai-factor-breakdown");
+   if(factors)factors.innerHTML=analysis.factors.map(f=>{
+    const long=Number(f.long)||0,short=Number(f.short)||0,total=Math.max(long,short);
+    const side=long>short?"LONG":short>long?"SHORT":"NEUTRAL";
+    const strength=Math.max(0,Math.min(100,total/Math.max(1,f.max)*100));
+    return `<div class="ai-factor-row"><div><b>${f.name}</b><span>${side} · ${Math.max(long,short)}/${f.max}</span></div><div class="ai-factor-track"><i style="width:${strength}%"></i></div></div>`;
+   }).join("");
+   const stamp=$("#ai-result-stamp");
+   if(stamp)stamp.textContent=`Источник: ${meta?.source||"PUBLIC FEED"} · ${new Date(meta?.fetchedAt||Date.now()).toLocaleTimeString("ru-RU")}`;
+   stage.textContent=analysis.direction==="WAIT"?"НЕТ ПОДТВЕРЖДЁННОГО ВХОДА":"АНАЛИЗ ЗАВЕРШЁН";
+   detail.textContent=`Согласованность факторов: ${score}/100 · ${analysis.direction}`;
+   await wait(2500);
+   overlay.classList.add("is-evaporating");
+   await wait(1050);
+   overlay.remove();document.body.classList.remove("ai-scan-active");
+   showResult();
   }catch(error){
-   if(status)status.textContent="АНАЛИЗ НЕ ОБНОВЛЁН: "+(error?.message||"ошибка источника данных");
-   if(grade)grade.textContent="НЕТ НОВОГО ПОДТВЕРЖДЁННОГО РЕЗУЛЬТАТА";
-   btn.textContent="ПОВТОРИТЬ ПОПЫТКУ";
-   if(percent)percent.textContent="—";
-  }finally{
-   if(scanTimer){clearInterval(scanTimer);scanTimer=null;}
-   scanBusy=false;
-   btn.disabled=false;
+   stage.textContent="АНАЛИЗ НЕ ЗАВЕРШЁН";
+   detail.textContent=error?.message||"Не удалось получить свежие данные.";
+   overlay.classList.add("ai-scan-error");
+   await wait(2300);
+   overlay.remove();document.body.classList.remove("ai-scan-active");
+   if($("#scan-status"))$("#scan-status").textContent="Ошибка: "+(error?.message||"источник данных недоступен");
+   btn.disabled=false;scanBusy=false;
   }
  };
+ btn.onclick=run;
+ $("#ai-run-again")?.addEventListener("click",()=>{
+  if(resultView)resultView.hidden=true;
+  if(launch)launch.hidden=false;
+  if(entry)entry.classList.remove("ai-entry-complete");
+  if($("#scan-status"))$("#scan-status").textContent="Готов к повторной проверке свежих данных.";
+  run();
+ });
 }
 
 // =====================================================
