@@ -93,3 +93,14 @@ All progress and demo history remain local to the current browser. No real-money
 - Checks JavaScript syntax for `app.js` and `intelligence.js`.
 - Runs `scripts/validate.mjs` to verify page wiring, key demo functions, research-panel selectors and the absence of real exchange order endpoints.
 - The latest recorded quality run passed: 49129464527.
+
+
+## Shared Market Data Infrastructure
+- `market-data.js` is the shared browser-side adapter used by the terminal, markets, AI, signals, backtest and Market Intelligence pages.
+- Binance is the primary public crypto source; OKX is the fallback for supported spot symbols/timeframes.
+- Requests use timeouts, one bounded retry for transient failures, per-origin pacing and in-flight request deduplication.
+- OHLCV rows are normalized, validated, deduplicated and sorted before use.
+- Candle metadata includes provider, fetch time, last candle time, candle age and a stale-data flag.
+- The terminal blocks new demo entries and AI scans when its candle feed is stale; Market Intelligence suppresses its technical scenario until fresh candles arrive.
+- Order-book snapshots carry provider and fetch timestamps. This is depth data, not executed trade flow.
+- Provider health can be inspected through `window.CLUB91MarketData.getHealth()`.
