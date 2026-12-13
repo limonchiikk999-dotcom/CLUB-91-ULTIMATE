@@ -20,3 +20,8 @@
 #flow-ask-bar{background:linear-gradient(90deg,#b77a48,#e6b16f)}
 .intel-flow-levels .intel-level{padding:10px 0}
 .intel-flow-levels .intel-level:nth-child(odd){background:rgba(255,255,255,.012)}
+
+/* Market data provenance and stale-feed states */
+.intel-status.off{color:#ff8177!important}
+.intel-status.off:before{content:"●";margin-right:5px}
+#updated{overflow-wrap:anywhere}
