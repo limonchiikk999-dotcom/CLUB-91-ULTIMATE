@@ -127,7 +127,7 @@ $("#intel-launch-button").addEventListener("click",async()=>{
   $("#intel-launch-error").textContent="Не удалось получить свежие данные. Проверь соединение и повтори запуск.";
   return;
  }
- await new Promise(resolve=>setTimeout(resolve,950));
+ await new Promise(resolve=>setTimeout(resolve,1200));
  launch.classList.add("is-exiting");document.body.classList.add("intel-ready");
 });
 $("#asset").addEventListener("change",load);$("#timeframe").addEventListener("change",load);
