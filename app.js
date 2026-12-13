@@ -1119,7 +1119,8 @@ function render(){
  box.innerHTML=rows.map(x=>x.error?`<div class="home-coin unavailable"><span>${symbolName(x.symbol)}</span><b>НЕТ ДАННЫХ</b><small>ИСТОЧНИК НЕДОСТУПЕН</small></div>`:
   `<div class="home-coin"><span>${symbolName(x.symbol)}</span><b>${money(x.price)}</b><small class="${x.change>=0?"positive":"negative"}">${x.change>=0?"+":""}${fmt(x.change,2)}% · ${x.stale?"STALE":x.source.toUpperCase()}</small></div>`).join("");
 }
-\nfunction bindCommon(){
+
+function bindCommon(){
  $("#trade-symbol")?.addEventListener("change",e=>{
   state.symbol=e.target.value;
   save();
