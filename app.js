@@ -278,6 +278,7 @@ function analyze(c,contextCandles=[],contextInterval="1h"){
  const direction=Math.max(longPct,shortPct)>=58&&difference>=10?(longPct>shortPct?"LONG":"SHORT"):"WAIT";
  const score=Math.round(Math.max(longPct,shortPct));
  const confidence=score;
+ if(!higherAvailable) reasons.push("Подтверждение старшего таймфрейма недоступно: оценка нормирована по остальным факторам.");
  if(direction==="WAIT") reasons.push("Факторы недостаточно согласованы: базовый сценарий — ждать, а не входить.");
  if(!reasons.length) reasons.push("Выраженного преимущества одной стороны пока нет.");
 
@@ -942,6 +943,7 @@ function render(){
   <div class="list-row"><span>RSI / Momentum</span><b id="scan-rsi">ОЖИДАНИЕ</b></div>
   <div class="list-row"><span>EMA / Trend</span><b id="scan-ema">ОЖИДАНИЕ</b></div>
   <div class="list-row"><span>MACD / Volume</span><b id="scan-vol">ОЖИДАНИЕ</b></div>
+  <div class="list-row"><span>Higher timeframe</span><b id="scan-htf">ОЖИДАНИЕ</b></div>
   </div><button class="btn" id="run-scan">Запустить AI Scan</button>
   <div class="sub" id="scan-status">Сканирование ещё не запускалось.</div>
   </div><div id="analysis-result" style="margin-top:14px"></div></div></div>`;
@@ -1188,7 +1190,8 @@ function analysisCard(a){
   a.direction==="SHORT"?"СЦЕНАРИЙ SHORT":"ОЖИДАНИЕ · НЕ ВХОДИТЬ";
  const rows=(a.factors||[]).map(f=>{
   const side=a.direction==="SHORT"?f.short:f.long;
-  return `<div class="list-row"><span>${f.name}</span><b>${side}/${f.name==="Тренд EMA"?25:f.name==="RSI / импульс"||f.name==="MACD"?20:f.name==="Структура цены"?15:10}</b></div>`;
+  const max=f.name==="Тренд EMA"?20:(f.name==="RSI / импульс"||f.name==="MACD"||f.name==="Старший таймфрейм")?15:f.name==="Структура цены"?15:10;
+  return `<div class="list-row"><span>${f.name}</span><b>${side}/${max}</b></div>`;
  }).join("");
  return `
  <div class="card ai-result-card">
@@ -1273,7 +1276,7 @@ function bindScan(){
   btn.textContent="АНАЛИЗИРУЕМ РЫНОК…";
   const percent=$("#scan-percent"),ring=$("#scan-ring"),status=$("#scan-status");
   const grade=$("#scan-grade");
-  const labels=[$("#scan-rsi"),$("#scan-ema"),$("#scan-vol")];
+  const labels=[$("#scan-rsi"),$("#scan-ema"),$("#scan-vol"),$("#scan-htf")];
   labels.forEach(x=>{if(x)x.textContent="ПРОВЕРКА";});
   if(grade)grade.textContent="СКАНИРОВАНИЕ РЫНОЧНЫХ ФАКТОРОВ";
   let progress=0;
@@ -1284,7 +1287,8 @@ function bindScan(){
    if(ring)ring.style.setProperty("--scan-progress",progress+"%");
    if(progress>=28&&labels[0])labels[0].textContent="ГОТОВО";
    if(progress>=58&&labels[1])labels[1].textContent="ГОТОВО";
-   if(progress>=84&&labels[2])labels[2].textContent="ГОТОВО";
+   if(progress>=76&&labels[2])labels[2].textContent="ГОТОВО";
+   if(progress>=92&&labels[3])labels[3].textContent=lastAnalysis.factors.some(f=>f.name==="Старший таймфрейм")?"ГОТОВО":"НЕТ ДАННЫХ";
    if(status)status.textContent=progress<100?"Проверка закрытых свечей, тренда, импульса и объёма…":"Расчёт итоговой оценки…";
    if(progress>=100){
     clearInterval(scanTimer);scanTimer=null;scanBusy=false;
