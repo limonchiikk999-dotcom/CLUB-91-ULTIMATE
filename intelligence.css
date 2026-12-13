@@ -25,3 +25,36 @@
 .intel-status.off{color:#ff8177!important}
 .intel-status.off:before{content:"●";margin-right:5px}
 #updated{overflow-wrap:anywhere}
+
+
+/* Refresh research button: clear press feedback + loading state */
+#refresh.intel-button{
+ position:relative;display:inline-flex;align-items:center;justify-content:center;gap:9px;
+ min-height:43px;padding:11px 19px;border:1px solid #ffe6a5;border-radius:9px;
+ background:linear-gradient(135deg,#ffe9a8 0%,#e6b958 42%,#a96d20 100%);
+ color:#211504;font-weight:900;letter-spacing:.025em;
+ box-shadow:0 5px 0 #704715,0 8px 20px rgba(218,174,83,.28),inset 0 1px 0 rgba(255,255,255,.55);
+ text-shadow:0 1px rgba(255,255,255,.25);
+ transform:translateY(0);
+ transition:transform .12s ease,box-shadow .12s ease,filter .12s ease,opacity .12s ease;
+ -webkit-tap-highlight-color:transparent;touch-action:manipulation;
+}
+#refresh.intel-button:hover{
+ filter:brightness(1.13);
+ box-shadow:0 5px 0 #704715,0 0 25px rgba(245,201,105,.55),inset 0 1px 0 rgba(255,255,255,.7);
+}
+#refresh.intel-button:active{
+ transform:translateY(4px) scale(.985);
+ box-shadow:0 1px 0 #704715,0 0 12px rgba(245,201,105,.5),inset 0 3px 8px rgba(75,42,5,.25);
+ filter:brightness(.94);
+}
+#refresh .intel-refresh-icon{display:inline-block;font-size:19px;line-height:1;text-shadow:0 0 9px rgba(255,255,255,.75)}
+#refresh.is-loading{
+ cursor:wait;opacity:1;filter:brightness(1.08);
+ box-shadow:0 3px 0 #704715,0 0 24px rgba(245,201,105,.5),inset 0 0 16px rgba(255,255,255,.18);
+}
+#refresh.is-loading .intel-refresh-icon{animation:intelRefreshSpin .8s linear infinite}
+#refresh:disabled{cursor:wait}
+#refresh:focus-visible{outline:2px solid #fff0bf;outline-offset:4px}
+@keyframes intelRefreshSpin{to{transform:rotate(360deg)}}
+@media(max-width:760px){#refresh.intel-button{min-height:48px;font-size:13px}}
