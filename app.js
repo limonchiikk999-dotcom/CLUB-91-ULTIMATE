@@ -914,28 +914,18 @@ function render(){
     </div>
     <div class="royal-proof"><span><i></i> PUBLIC MARKET DATA</span><span>RULE-BASED AI CORE</span><span>RISK-FIRST WORKFLOW</span></div>
    </div>
-   <div class="royal-emblem-wrap" aria-label="CLUB 91 royal emblem">
-    <div class="royal-emblem-halo"></div><div class="royal-emblem-orbit orbit-a"></div><div class="royal-emblem-orbit orbit-b"></div>
-    <div class="royal-emblem">
-     <div class="emblem-top">CLUB 91 · THE DYNASTY</div>
-     <svg class="royal-panther-svg" viewBox="0 0 420 420" role="img" aria-label="Анимированная золотая пантера CLUB 91">
-      <defs><linearGradient id="pantherGold" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff0b8"/><stop offset=".38" stop-color="#e6bd68"/><stop offset=".72" stop-color="#9d6c28"/><stop offset="1" stop-color="#f8df9b"/></linearGradient><filter id="pantherGlow"><feGaussianBlur stdDeviation="5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-      <circle cx="210" cy="210" r="177" fill="none" stroke="#c99b4c" stroke-opacity=".48" stroke-width="1"/>
-      <circle cx="210" cy="210" r="162" fill="none" stroke="#e9c879" stroke-opacity=".35" stroke-dasharray="2 8"/>
-      <path class="panther-tail" d="M286 300 C350 324 372 284 349 261 C334 246 319 260 327 272" fill="none" stroke="url(#pantherGold)" stroke-width="12" stroke-linecap="round" filter="url(#pantherGlow)"/><path class="panther-head" d="M119 126 86 75l75 25q49-25 98 0l75-25-33 53q24 42 13 102-11 65-104 112-93-47-104-112-11-60 13-102Z" fill="#100d08" stroke="url(#pantherGold)" stroke-width="5" filter="url(#pantherGlow)"/>
-      <path d="m125 139-22-35 47 17m145 18 22-35-47 17" fill="none" stroke="url(#pantherGold)" stroke-width="7" stroke-linecap="round"/>
-      <path class="panther-eyes" d="M139 176q31-31 67 0-30 30-67 0Zm75 0q36-31 67 0-36 30-67 0Z" fill="#eac66e"/>
-      <path d="m152 178 29 1m58-1 29 1" stroke="#100d08" stroke-width="7" stroke-linecap="round"/>
-      <path d="M185 222q25-20 50 0l-25 21Z" fill="url(#pantherGold)"/>
-      <path d="M210 244v28m-42-10q42 27 84 0m-96-23q-22 8-34-4m172 4q22 8 34-4" fill="none" stroke="url(#pantherGold)" stroke-width="4" stroke-linecap="round"/>
-      <path d="M153 286q57 42 114 0" fill="none" stroke="#b88a43" stroke-width="2"/>
-      <path d="m170 68 12-29 28 20 28-20 12 29" fill="none" stroke="#f1d58f" stroke-width="5" stroke-linejoin="round"/>
-     </svg>
-     <div class="emblem-bottom"><b>91</b><span>DISCIPLINE · PRECISION · CONTROL</span></div>
-    </div>
-    <div class="royal-seal">THE<br><b>91</b><br>STANDARD</div>
+   <div class="royal-hero-art" aria-label="Королевская сцена CLUB 91 с пантерой и троном">
+    <img src="assets/royal-hero.webp" alt="Чёрная пантера рядом с королём на золотом троне на фоне футуристического ночного города" fetchpriority="high">
+    <div class="royal-art-vignette"></div>
+    <div class="royal-art-label"><span>♛</span> THE ROYAL DYNASTY <i>•</i> CLUB 91</div>
    </div>
    <div class="royal-scroll">SCROLL TO EXPLORE <span></span></div>
+  </section>
+  <section class="royal-proof-strip" aria-label="CLUB 91 platform facts">
+   <div><b>04</b><span>CRYPTO ASSETS</span></div>
+   <div><b>07</b><span>ANALYTICAL FACTORS</span></div>
+   <div><b>DEMO</b><span>VIRTUAL EXECUTION</span></div>
+   <div><b>0</b><span>REAL ORDERS SENT</span></div>
   </section>
   <section class="home-market-section">
    <div class="section-heading"><div><div class="eyebrow">THE MARKET PULSE</div><h2>РЫНОК <em>СЕЙЧАС</em></h2></div><a href="markets.html">ВСЕ РЫНКИ ↗</a></div>
