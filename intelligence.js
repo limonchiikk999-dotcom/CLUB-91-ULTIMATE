@@ -51,14 +51,16 @@ function chartInit(c){const el=$("#intel-chart");if(!window.LightweightCharts||!
 function factor(name,detail,long,short,max){const side=long===short?"Нейтрально":long>short?"LONG":"SHORT";const points=Math.max(long,short);return {name,detail,side,points,max};}
 function analyze(c,htf){const closed=c.slice(0,-1);if(closed.length<60)throw Error("Недостаточно закрытых свечей");const close=closed.map(x=>x.close),i=close.length-1,fast=ema(close,20),slow=ema(close,50),r=rsi(close),a=atr(closed),price=close[i],rv=r,atrPct=a/price*100;const trendL=(fast[i]>slow[i]?1:0)+(price>fast[i]?1:0)+(fast[i]>fast[i-5]?1:0),trendS=(fast[i]<slow[i]?1:0)+(price<fast[i]?1:0)+(fast[i]<fast[i-5]?1:0);const momentumL=rv>=52&&rv<=68?15:rv>50&&rv<72?7:0,momentumS=rv>=32&&rv<=48?15:rv>28&&rv<50?7:0;const highs=closed.slice(-12),first=highs.slice(0,6),second=highs.slice(6);const structureL=Math.max(...second.map(x=>x.high))>Math.max(...first.map(x=>x.high))&&Math.min(...second.map(x=>x.low))>Math.min(...first.map(x=>x.low));const structureS=Math.max(...second.map(x=>x.high))<Math.max(...first.map(x=>x.high))&&Math.min(...second.map(x=>x.low))<Math.min(...first.map(x=>x.low));const vols=closed.slice(-21,-1).map(x=>x.volume),avg=vols.reduce((x,y)=>x+y,0)/Math.max(1,vols.length),vr=avg?closed.at(-1).volume/avg:0;const up=closed.at(-1).close>closed.at(-1).open;const factors=[factor("EMA trend","EMA 20/50, положение цены и наклон",trendL>=3?20:trendL===2?14:trendL===1?7:0,trendS>=3?20:trendS===2?14:trendS===1?7:0,20),factor("RSI momentum","RSI 14, импульс и крайние зоны",momentumL,momentumS,15),factor("Price structure","Сравнение локальных максимумов и минимумов",structureL?15:0,structureS?15:0,15),factor("Relative volume","Объём последней закрытой свечи к среднему",vr>=1.1&&up?10:vr>=.8&&up?4:0,vr>=1.1&&!up?10:vr>=.8&&!up?4:0,10),factor("Volatility","ATR 14 в процентах цены",atrPct>=.15&&atrPct<=2.5?10:6,atrPct>=.15&&atrPct<=2.5?10:6,10)];let htfText="Нет данных";if(htf&&htf.length>55){const hc=htf.slice(0,-1).map(x=>x.close),he=ema(hc,20),hs=ema(hc,50),hp=hc.at(-1);const hl=hp>he.at(-1)&&he.at(-1)>hs.at(-1)?15:hp>hs.at(-1)?8:0,sh=hp<he.at(-1)&&he.at(-1)<hs.at(-1)?15:hp<hs.at(-1)?8:0;factors.push(factor("Higher timeframe","Старший ТФ · EMA 20/50",hl,sh,15));htfText=hl>sh?"Поддерживает LONG":sh>hl?"Поддерживает SHORT":"Нейтрально";}const totalL=factors.reduce((s,x)=>s+x.points*(x.side==="LONG"?1:0),0);const totalS=factors.reduce((s,x)=>s+x.points*(x.side==="SHORT"?1:0),0);const max=factors.reduce((s,x)=>s+x.max,0);const lp=totalL/max*100,sp=totalS/max*100,diff=Math.abs(lp-sp);const direction=Math.max(lp,sp)>=58&&diff>=10?(lp>sp?"LONG":"SHORT"):"WAIT";const score=Math.round(Math.max(lp,sp));const recent=closed.slice(-40),res=recent.map(x=>x.high).filter(x=>x>price).sort((x,y)=>x-y)[0],sup=recent.map(x=>x.low).filter(x=>x<price).sort((x,y)=>y-x)[0];let regime=fast[i]>slow[i]&&price>fast[i]?"Восходящий тренд":fast[i]<slow[i]&&price<fast[i]?"Нисходящий тренд":"Боковой / смешанный";const reasons=[];if(trendL>=2)reasons.push("EMA подтверждают восходящую структуру.");if(trendS>=2)reasons.push("EMA указывают на нисходящее давление.");if(rv>70)reasons.push("RSI выше 70: импульс перегрет.");else if(rv<30)reasons.push("RSI ниже 30: импульс в зоне перепроданности.");if(vr<.8)reasons.push("Объём ниже среднего, движение слабо подтверждено.");if(direction==="WAIT")reasons.push("Факторы не дают достаточного преимущества: базовый вывод — ждать.");if(!reasons.length)reasons.push("Выраженного преимущества одной стороны нет.");return {price,rv,a,atrPct,vr,regime,direction,score,factors,reasons,htfText,res,sup,time:closed.at(-1).time};}
 function render(x){$("#price").textContent=money(x.price);$("#regime").textContent=x.regime;$("#regime-note").textContent=x.atrPct>2.5?"Высокая волатильность":x.atrPct<.15?"Низкая волатильность":"Волатильность умеренная";$("#score").textContent=x.score+"/100";$("#direction").textContent=x.direction;$("#direction-note").textContent=x.direction==="WAIT"?"Нет подтверждённого преимущества":"Учебный сценарий, не команда";$("#rsi").textContent=fmt(x.rv,1);$("#atr").textContent=fmt(x.atrPct,2)+"%";$("#volume").textContent=fmt(x.vr,2)+"×";$("#htf").textContent=x.htfText;$("#level-price").textContent=money(x.price);$("#resistance").querySelector("b").textContent=Number.isFinite(x.res)?money(x.res):"—";$("#support").querySelector("b").textContent=Number.isFinite(x.sup)?money(x.sup):"—";$("#brief").textContent=x.reasons.join(" ")+" Балл "+x.score+"/100 показывает согласованность факторов и не является вероятностью прибыли.";$("#factors").innerHTML=x.factors.map(f=>'<div class="intel-factor"><div><b>'+f.name+'</b><span>'+f.side+' · '+f.points+'/'+f.max+'</span></div><div class="intel-meter"><i style="width:'+Math.min(100,f.points/f.max*100)+'%"></i></div><small>'+f.detail+'</small></div>').join("");$("#updated").textContent="Обновлено: "+new Date().toLocaleTimeString("ru-RU");}
-async function load(){
+async function load(onProgress){
  const id=++request,symbol=$("#asset").value,tf=$("#timeframe").value;
  $("#feed-status").textContent="UPDATING";$("#feed-status").className="intel-status";
  $("#brief").textContent="Загружаем данные и проверяем факторы…";
+ if(onProgress)onProgress(12,"ПОДКЛЮЧЕНИЕ К РЫНКУ","Проверяем доступность источников данных");
  try{
   const htfTf={"15m":"1h","1h":"4h","4h":"1d","1d":"1d"}[tf];
   const results=await Promise.all([getCandles(symbol,tf),getCandles(symbol,htfTf,180).catch(()=>[]),getOrderBook(symbol).catch(()=>null)]);
-  if(id!==request)return;
+  if(id!==request)return false;
+  if(onProgress)onProgress(62,"ДАННЫЕ ПОЛУЧЕНЫ","Свечи и рыночный контекст загружены");
   const meta=results[0].meta||{};
   renderOrderBook(results[2]);chartInit(results[0].slice(0,-1));
   $("#chart-title").textContent=symbol.replace("USDT"," / USDT")+" · "+tf;
@@ -66,17 +68,21 @@ async function load(){
    last=null;$("#feed-status").textContent="DATA STALE · "+(meta.source||"UNKNOWN");$("#feed-status").className="intel-status off";
    $("#brief").textContent="Источник вернул устаревшие свечи. Технический сценарий скрыт до получения свежих данных.";
    $("#factors").innerHTML="<div class='intel-empty'>Анализ приостановлен: данные устарели.</div>";
-   $("#updated").textContent="Последняя свеча: "+new Date(meta.lastCandleTime*1000).toLocaleString("ru-RU");return;
+   $("#updated").textContent="Последняя свеча: "+new Date(meta.lastCandleTime*1000).toLocaleString("ru-RU");return false;
   }
+  if(onProgress)onProgress(84,"АНАЛИЗ ФАКТОРОВ","Рассчитываем структуру, импульс и волатильность");
   last=analyze(results[0],results[1]);render(last);
   $("#feed-status").textContent="CONNECTED · "+meta.source+" · "+Math.max(0,Math.round((Date.now()-meta.fetchedAt)/1000))+"s";
   $("#feed-status").className="intel-status";
   $("#updated").textContent="Источник: "+meta.source+" · Получено: "+new Date(meta.fetchedAt).toLocaleTimeString("ru-RU")+" · Возраст свечи: "+Math.round(meta.lagMs/1000)+"s";
+  if(onProgress)onProgress(100,"АНАЛИЗ ЗАВЕРШЁН","Рыночная сводка готова к просмотру");
+  return true;
  }catch(e){
-  if(id!==request)return;
+  if(id!==request)return false;
   $("#feed-status").textContent="DATA ERROR";$("#feed-status").className="intel-status off";
   $("#brief").textContent="Не удалось выполнить анализ: "+e.message;
   $("#factors").innerHTML="<div class='intel-empty'>Проверь подключение к источнику данных.</div>";
+  return false;
  }
 }
 document.querySelectorAll(".intel-custom-select").forEach(box=>{
@@ -104,5 +110,25 @@ $("#refresh").addEventListener("click",()=>{
  load().finally(()=>{
   button.disabled=false;button.classList.remove("is-loading");button.innerHTML=original;
  });
-});$("#asset").addEventListener("change",load);$("#timeframe").addEventListener("change",load);load();
+});function launchProgress(value,status,detail){
+ const ring=$("#intel-scan-ring");ring.style.setProperty("--scan-progress",value+"%");
+ $("#intel-scan-percent").innerHTML=String(value).padStart(2,"0")+'<span>%</span>';
+ $("#intel-scan-status").textContent=status;$("#intel-scan-detail").textContent=detail;
+}
+$("#intel-launch-button").addEventListener("click",async()=>{
+ const launch=$("#intel-launch"),button=$("#intel-launch-button");
+ if(button.disabled)return;
+ launch.classList.remove("has-error");launch.classList.add("is-scanning");button.disabled=true;
+ launchProgress(3,"ЗАПУСК ENGINE","Инициализация аналитического ядра");
+ const ok=await load(launchProgress);
+ if(!ok){
+  launch.classList.remove("is-scanning");launch.classList.add("has-error");button.disabled=false;
+  button.innerHTML="<span>ПОВТОРИТЬ ЗАПУСК</span><i>↻</i>";
+  $("#intel-launch-error").textContent="Не удалось получить свежие данные. Проверь соединение и повтори запуск.";
+  return;
+ }
+ await new Promise(resolve=>setTimeout(resolve,950));
+ launch.classList.add("is-exiting");document.body.classList.add("intel-ready");
+});
+$("#asset").addEventListener("change",load);$("#timeframe").addEventListener("change",load);
 })();
