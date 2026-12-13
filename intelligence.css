@@ -99,7 +99,7 @@
 .intel-launch.is-exiting{opacity:0;visibility:hidden;pointer-events:none}
 .intel-shell{opacity:0;visibility:hidden;transform:translateY(18px);transition:opacity 1s ease,transform 1.1s cubic-bezier(.2,.75,.2,1),visibility 1s}
 .intel-page.intel-ready .intel-shell{opacity:1;visibility:visible;transform:none}
-.intel-page.intel-ready .intel-launch{display:none}
+.intel-page.intel-ready .intel-launch{pointer-events:none}
 @keyframes intelIntroRise{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
 @keyframes intelRingBreathe{0%,100%{filter:brightness(.96)}50%{filter:brightness(1.13)}}
 @keyframes intelOrbit{to{transform:rotate(360deg)}}
