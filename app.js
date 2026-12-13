@@ -602,14 +602,23 @@ async function loadChart(){
 }
 
 function bindChart(){
- $$("[data-tf]").forEach(b=>{
+ $("[data-tf]").forEach(b=>{
   b.onclick=()=>{
    state.interval=b.dataset.tf;
    save();
-   $$("[data-tf]").forEach(x=>x.classList.toggle("active",x===b));
+   $("[data-tf]").forEach(x=>x.classList.toggle("active",x===b));
    loadChart();
   };
  });
+ const symbolPicker=$("#ai-symbol");
+ if(symbolPicker)symbolPicker.onchange=()=>{
+  const allowed=["BTCUSDT","ETHUSDT","BNBUSDT","SOLUSDT"];
+  if(!allowed.includes(symbolPicker.value))return;
+  state.symbol=symbolPicker.value;
+  save();
+  const title=$("#chart-title");if(title)title.textContent=`${symbolName(state.symbol)} · ${state.interval}`;
+  loadChart();
+ };
 }function analysisCard(a){
  return `<div class="card"><div class="card-title">
  AI CORE · RULE-BASED MODEL <span class="tag warn">NOT LLM</span>
@@ -988,7 +997,8 @@ function render(){
  if(page==="ai"){
   html=head(page,"Сначала изучи график. Затем запусти глубокую проверку свежих рыночных данных.")+
   `<div class="ai-entry-screen" id="ai-entry-screen">
-   <div class="ai-chart-intro"><span class="ai-kicker">CLUB 91 · LIVE MARKET VIEW</span><h2>Рыночная картина</h2><p>Выбери таймфрейм и изучи движение цены перед запуском AI Core.</p></div>
+   <div class="ai-chart-intro"><span class="ai-kicker">CLUB 91 · LIVE MARKET VIEW</span><h2>Рыночная картина</h2><p>Выбери инструмент и таймфрейм. Каждый запуск получает новые свечи и выполняет анализ заново.</p></div>
+   <div class="ai-market-picker"><label for="ai-symbol">ИНСТРУМЕНТ</label><select id="ai-symbol">${["BTCUSDT","ETHUSDT","BNBUSDT","SOLUSDT"].map(s=>`<option value="${s}" ${s===state.symbol?"selected":""}>${s.replace("USDT"," / USDT")}</option>`).join("")}</select></div>
    ${chartMarkup()}
    <div class="card scan-card ai-launch-card" id="ai-launch-card">
     <div class="eyebrow">♛ CLUB 91 / AI CORE</div>
@@ -1001,7 +1011,7 @@ function render(){
    </div>
   </div>
   <section class="ai-result-view" id="ai-result-view" hidden>
-   <div class="ai-result-heading"><div><div class="eyebrow">CLUB 91 · ANALYSIS REPORT</div><h2>Результат AI Core</h2><p>Сценарий рассчитан по последним доступным закрытым свечам.</p></div><button class="btn ghost" id="ai-run-again">↻ Повторить анализ</button></div>
+   <div class="ai-result-heading"><div><div class="eyebrow">CLUB 91 · ANALYSIS REPORT</div><h2>Результат AI Core</h2><p id="ai-result-stamp">Сценарий рассчитан по последним доступным закрытым свечам.</p></div><button class="btn ghost" id="ai-back-to-market">← ИЗМЕНИТЬ РЫНОК / ТАЙМФРЕЙМ</button></div>
    <div class="ai-result-grid">
     <div class="card ai-result-card"><div class="card-title">AI CORE · FINAL VERDICT</div><div id="analysis-result"><div class="empty">Ожидание результата…</div></div></div>
     <div class="card ai-factor-card"><div class="card-title">РАЗБОР ФАКТОРОВ</div><div id="ai-factor-breakdown"><div class="empty">Факторы появятся после анализа.</div></div></div>
@@ -1397,12 +1407,13 @@ function bindScan(){
   }
  };
  btn.onclick=run;
- $("#ai-run-again")?.addEventListener("click",()=>{
-  if(resultView)resultView.hidden=true;
+ $("#ai-back-to-market")?.addEventListener("click",()=>{
+  if(resultView){resultView.classList.remove("is-visible");resultView.hidden=true;}
   if(launch)launch.hidden=false;
   if(entry)entry.hidden=false;
-  if($("#scan-status"))$("#scan-status").textContent="Готов к повторной проверке свежих данных.";
-  run();
+  if($("#scan-status"))$("#scan-status").textContent="Выбери инструмент или таймфрейм и запусти новый анализ.";
+  const button=$("#run-scan");if(button){button.disabled=false;button.textContent="ЗАПУСТИТЬ AI CORE ↗";}
+  if(chart)requestAnimationFrame(()=>chart.applyOptions({width:Math.max($("#price-chart")?.clientWidth||300,300)}));
  });
 }
 

@@ -2302,3 +2302,30 @@ body[data-page="ai"] .ai-scan-overlay.ai-scan-error .ai-cinematic-ring{animation
  body[data-page="ai"] .ai-scan-overlay,body[data-page="ai"] .ai-result-view{transition:none}
  body[data-page="ai"] .ai-cinematic-ring:after{animation:none}
 }
+
+/* AI Core scan ring: smaller diameter, heavier gold neon stroke */
+body[data-page="ai"] .ai-cinematic-ring{
+ width:min(60vw, min(52vh,410px));
+ margin:clamp(20px,4vh,38px) 0;
+ background:conic-gradient(from -90deg,#fff8d8 0%,#ffe39a 9%,#e9b94e var(--scan-progress),#a66b1e var(--scan-progress),rgba(70,52,21,.10) 0);
+ filter:drop-shadow(0 0 15px rgba(255,209,111,.92)) drop-shadow(0 0 38px rgba(225,163,48,.62)) drop-shadow(0 0 72px rgba(188,126,27,.28));
+}
+body[data-page="ai"] .ai-cinematic-ring:before{
+ inset:clamp(25px,4vw,36px);
+ background:radial-gradient(circle,#080704 62%,#100c05 100%);
+ box-shadow:inset 0 0 48px rgba(221,167,66,.13),0 0 0 1px rgba(255,224,153,.22);
+}
+body[data-page="ai"] .ai-cinematic-ring:after{
+ inset:-13px;
+ border:2px solid rgba(255,215,132,.48);
+ box-shadow:0 0 30px rgba(255,194,81,.32),inset 0 0 24px rgba(230,178,74,.12);
+}
+body[data-page="ai"] .ai-market-picker{display:flex;align-items:center;gap:12px;margin:0 0 12px;padding:12px 15px;border:1px solid rgba(218,176,91,.2);background:rgba(15,13,9,.85);border-radius:12px}
+body[data-page="ai"] .ai-market-picker label{font-size:9px;letter-spacing:.16em;color:#d9b66d;font-weight:900}
+body[data-page="ai"] .ai-market-picker select{min-width:150px;padding:10px 14px;border:1px solid rgba(220,178,91,.35);border-radius:8px;background:#11100c;color:#f1dfb8;font-weight:800}
+body[data-page="ai"] #ai-back-to-market{white-space:normal}
+@media(max-width:760px){
+ body[data-page="ai"] .ai-cinematic-ring{width:min(68vw,46vh,350px)}
+ body[data-page="ai"] .ai-market-picker{align-items:flex-start;flex-direction:column}
+ body[data-page="ai"] .ai-market-picker select{width:100%}
+}
