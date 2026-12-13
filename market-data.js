@@ -1,0 +1,118 @@
+(()=>{"use strict";
+const VERSION="1.0.0";
+const TIMEFRAMES={"1m":60000,"3m":180000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"2h":7200000,"4h":14400000,"6h":21600000,"8h":28800000,"12h":43200000,"1d":86400000,"3d":259200000,"1w":604800000,"1M":2592000000};
+const health={Binance:{status:"unknown",lastSuccess:null,lastError:null},OKX:{status:"unknown",lastSuccess:null,lastError:null}};
+const inflight=new Map(),lastRequest=new Map();
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+function candleInterval(tf){return TIMEFRAMES[tf]||900000;}
+function mark(source,ok,error){
+ const h=health[source];if(!h)return;
+ h.status=ok?"online":"degraded";
+ if(ok){h.lastSuccess=Date.now();h.lastError=null;}
+ else h.lastError=String(error?.message||error||"Unknown error").slice(0,180);
+}
+async function requestJson(url,source,{timeoutMs=9000,retries=1}={}){
+ const key=url;
+ if(inflight.has(key))return inflight.get(key);
+ const task=(async()=>{
+  let lastError;
+  for(let attempt=0;attempt<=retries;attempt++){
+   try{
+    const origin=new URL(url).origin,elapsed=Date.now()-(lastRequest.get(origin)||0);
+    if(elapsed<300)await wait(300-elapsed);
+    lastRequest.set(origin,Date.now());
+    const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),timeoutMs);
+    let response;
+    try{response=await fetch(url,{signal:controller.signal,headers:{Accept:"application/json"}});}
+    finally{clearTimeout(timer);}
+    if(!response.ok){
+     const error=new Error(source+" HTTP "+response.status);
+     error.status=response.status;
+     if(attempt<retries&&(response.status===429||response.status>=500)){lastError=error;await wait(350*Math.pow(2,attempt));continue;}
+     throw error;
+    }
+    const data=await response.json();
+    mark(source,true);
+    return {data,fetchedAt:Date.now(),source};
+   }catch(error){
+    lastError=error;
+    if(attempt<retries&&(!error.status||error.status===429||error.status>=500)){
+     await wait(350*Math.pow(2,attempt));
+     continue;
+    }
+   }
+  }
+  mark(source,false,lastError);
+  throw lastError||new Error(source+" request failed");
+ })();
+ inflight.set(key,task);
+ try{return await task;}finally{inflight.delete(key);}
+}
+function normalizeCandles(rows,provider){
+ const candles=rows.map(row=>{
+  if(provider==="Binance")return {time:Number(row[0])/1000,open:+row[1],high:+row[2],low:+row[3],close:+row[4],volume:+row[5]};
+  return {time:Number(row[0])/1000,open:+row[1],high:+row[2],low:+row[3],close:+row[4],volume:+row[5]};
+ }).filter(x=>[x.time,x.open,x.high,x.low,x.close,x.volume].every(Number.isFinite)&&x.time>0&&x.open>0&&x.high>0&&x.low>0&&x.close>0&&x.volume>=0&&x.high>=Math.max(x.open,x.close,x.low)&&x.low<=Math.min(x.open,x.close,x.high));
+ const unique=[...new Map(candles.map(x=>[x.time,x])).values()].sort((a,b)=>a.time-b.time);
+ if(unique.length<2)throw new Error("Provider returned too few valid candles");
+ return unique;
+}
+function attachMeta(rows,source,fetchedAt,tf){
+ const interval=candleInterval(tf),last=rows[rows.length-1],now=Date.now();
+ const expectedClose=last.time*1000+interval;
+ const lagMs=Math.max(0,now-expectedClose);
+ rows.meta={source,fetchedAt,lastCandleTime:last.time,intervalMs:interval,lagMs,stale:lagMs>interval*2.5,version:VERSION};
+ return rows;
+}
+async function binanceCandles(symbol,tf,limit){
+ const url="https://api.binance.com/api/v3/klines?symbol="+encodeURIComponent(symbol)+"&interval="+encodeURIComponent(tf)+"&limit="+Math.min(1000,Math.max(2,limit));
+ const r=await requestJson(url,"Binance");
+ if(!Array.isArray(r.data))throw new Error("Binance returned an invalid candle payload");
+ return attachMeta(normalizeCandles(r.data,"Binance"),r.source,r.fetchedAt,tf);
+}
+async function okxCandles(symbol,tf,limit){
+ const bar={"1m":"1m","3m":"3m","5m":"5m","15m":"15m","30m":"30m","1h":"1H","2h":"2H","4h":"4H","6h":"6H","12h":"12H","1d":"1D","3d":"3D","1w":"1W"}[tf];
+ if(!bar)throw new Error("Unsupported OKX timeframe: "+tf);
+ const pair=symbol.endsWith("USDT")?symbol.slice(0,-4)+"-USDT":symbol;
+ const url="https://www.okx.com/api/v5/market/candles?instId="+encodeURIComponent(pair)+"&bar="+bar+"&limit="+Math.min(300,Math.max(2,limit));
+ const r=await requestJson(url,"OKX");
+ if(r.data.code!=="0"||!Array.isArray(r.data.data)||!r.data.data.length)throw new Error("OKX returned no candle data");
+ return attachMeta(normalizeCandles(r.data.data,"OKX"),r.source,r.fetchedAt,tf);
+}
+async function getCandles(symbol,tf="15m",limit=250){
+ if(!/^[A-Z0-9]{5,20}$/.test(symbol))throw new Error("Invalid market symbol");
+ let firstError;
+ try{return await binanceCandles(symbol,tf,limit);}
+ catch(error){firstError=error;}
+ try{return await okxCandles(symbol,tf,limit);}
+ catch(error){throw new Error("Binance: "+firstError.message+" · OKX: "+error.message);}
+}
+function normalizeBook(bids,asks,source,fetchedAt){
+ const clean=rows=>rows.map(x=>({price:+x[0],qty:+x[1]})).filter(x=>Number.isFinite(x.price)&&Number.isFinite(x.qty)&&x.price>0&&x.qty>0);
+ const bidRows=clean(bids),askRows=clean(asks);
+ if(!bidRows.length||!askRows.length)throw new Error("Empty order book");
+ const bestBid=Math.max(...bidRows.map(x=>x.price)),bestAsk=Math.min(...askRows.map(x=>x.price));
+ if(bestBid>=bestAsk)throw new Error("Invalid or crossed order book");
+ const bidDepth=bidRows.reduce((s,x)=>s+x.price*x.qty,0),askDepth=askRows.reduce((s,x)=>s+x.price*x.qty,0);
+ const total=bidDepth+askDepth,mid=(bestBid+bestAsk)/2;
+ return {bidRows,askRows,bidDepth,askDepth,imbalance:total?(bidDepth-askDepth)/total*100:0,bestBid,bestAsk,spreadBps:(bestAsk-bestBid)/mid*10000,source,fetchedAt,stale:Date.now()-fetchedAt>30000,version:VERSION};
+}
+async function getOrderBook(symbol,limit=20){
+ if(!/^[A-Z0-9]{5,20}$/.test(symbol))throw new Error("Invalid market symbol");
+ let firstError;
+ try{
+  const r=await requestJson("https://api.binance.com/api/v3/depth?symbol="+encodeURIComponent(symbol)+"&limit="+Math.min(100,Math.max(5,limit)),"Binance");
+  if(!Array.isArray(r.data.bids)||!Array.isArray(r.data.asks))throw new Error("Invalid Binance depth payload");
+  return normalizeBook(r.data.bids,r.data.asks,r.source,r.fetchedAt);
+ }catch(error){firstError=error;}
+ try{
+  const pair=symbol.endsWith("USDT")?symbol.slice(0,-4)+"-USDT":symbol;
+  const r=await requestJson("https://www.okx.com/api/v5/market/books?instId="+encodeURIComponent(pair)+"&sz="+Math.min(400,Math.max(5,limit)),"OKX");
+  const book=r.data.data?.[0];
+  if(r.data.code!=="0"||!book?.bids||!book?.asks)throw new Error("Invalid OKX order book payload");
+  return normalizeBook(book.bids,book.asks,r.source,r.fetchedAt);
+ }catch(error){throw new Error("Order book unavailable. Binance: "+firstError.message+" · OKX: "+error.message);}
+}
+function getHealth(){return JSON.parse(JSON.stringify(health));}
+window.CLUB91MarketData={version:VERSION,getCandles,getOrderBook,getHealth,requestJson};
+})();
