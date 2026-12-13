@@ -101,7 +101,7 @@ function shell(content){
  <button class="btn ghost mobile-menu" id="menu">☰</button>
  <div class="crumb">CLUB 91 / <b>${titles[page]?.[1]||"Home"}</b></div>
  </div>
- <div class="top-actions"><span class="live-pill">MARKET FEED</span>
+ <div class="top-actions"><span class="feed-status warn" id="market-feed-status">FEED INITIALIZING</span>
  <span class="demo-pill">DEMO · ${money(state.balance)}</span></div>
  </header>
  <section class="content">${content}</section>
@@ -128,23 +128,19 @@ function stat(label,value,sub="",cls=""){
 }
 
 async function fetchKlines(sym=state.symbol,interval=state.interval,limit=250){
- const url=`https://api.binance.com/api/v3/klines?symbol=${sym}&interval=${interval}&limit=${limit}`;
- try{
-  const r=await fetch(url);
-  if(!r.ok) throw Error("Binance "+r.status);
-  const a=await r.json();
-  return a.map(x=>({time:x[0]/1000,open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[5]}));
- }catch(e){
-  const pair=sym.replace("USDT","-USDT");
-  const bar={"1m":"1m","5m":"5m","15m":"15m","1h":"1H","4h":"4H","1d":"1D","1w":"1W"}[interval]||"15m";
-  const r=await fetch(`https://www.okx.com/api/v5/market/candles?instId=${pair}&bar=${bar}&limit=${Math.min(limit,300)}`);
-  if(!r.ok) throw Error("Поставщики котировок недоступны");
-  const j=await r.json();
-  if(j.code!=="0"||!j.data?.length) throw Error("Нет рыночных данных");
-  return j.data.reverse().map(x=>({time:+x[0]/1000,open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[5]}));
- }
+ if(!window.CLUB91MarketData?.getCandles)throw Error("Модуль рыночных данных не загружен. Обнови страницу.");
+ return window.CLUB91MarketData.getCandles(sym,interval,limit);
 }
 
+function setFeedStatus(meta=null,live=false){
+ const pill=$("#market-feed-status");if(!pill)return;
+ if(live){pill.textContent="BINANCE WS · LIVE";pill.className="feed-status good";pill.title="Потоковая котировка Binance WebSocket";return;}
+ if(!meta){pill.textContent="FEED UNKNOWN";pill.className="feed-status warn";return;}
+ const age=Math.max(0,Math.round((Date.now()-meta.fetchedAt)/1000)),stale=Boolean(meta.stale);
+ pill.textContent=stale?"DATA STALE":meta.source.toUpperCase()+" · "+age+"s";
+ pill.className="feed-status "+(stale?"bad":"good");
+ pill.title="Источник: "+meta.source+" · Получено: "+new Date(meta.fetchedAt).toLocaleString()+" · Возраст последней свечи: "+Math.round(meta.lagMs/1000)+" сек.";
+}
 function ema(values,p){
  const out=Array(values.length).fill(null),k=2/(p+1);
  if(values.length<p)return out;
@@ -328,6 +324,8 @@ let chartRequestId=0;
 let tradeLines={entry:null,sl:null,tp:null,price:null};
 let scanTimer=null;
 let scanBusy=false;
+let marketDataMeta=null;
+let marketDataStale=true;
 
 function chartMarkup(){
  return `<div class="card chart-card">
@@ -502,12 +500,14 @@ function updateLiveCandle(k){
  }
 
  candleSeries.update(candle);
-
+ marketDataStale=false;
+ marketDataMeta={source:"Binance WebSocket",fetchedAt:Date.now(),lastCandleTime:candle.time,lagMs:0,stale:false};
+ setFeedStatus(marketDataMeta,true);
  if(lastAnalysis)lastAnalysis.price=candle.close;
-
+ else{try{lastAnalysis=analyze(currentCandles);renderAnalysisBits();}catch(e){}}
+ const scanButton=$("#run-scan");if(scanButton)scanButton.disabled=false;
  const priceBox=$("#chart-price");
- if(priceBox)priceBox.textContent=`${money(candle.close)} · LIVE`;
-
+ if(priceBox)priceBox.textContent=`${money(candle.close)} · LIVE · BINANCE WS`;
  updatePriceLine(candle.close);
  checkStops(candle.close);
 }
@@ -567,21 +567,27 @@ async function loadChart(){
   if(requestId!==chartRequestId)return;
 
   currentCandles=candles;
+  marketDataMeta=candles.meta||null;
+  marketDataStale=Boolean(marketDataMeta?.stale);
+  setFeedStatus(marketDataMeta);
   initChart(currentCandles);
-  lastAnalysis=analyze(currentCandles,contextCandles,contextInterval);
-
-  const priceBox=$("#chart-price");
-  if(priceBox){
-   priceBox.textContent=
-    `${money(lastAnalysis.price)} · RSI ${fmt(lastAnalysis.rsi,1)} · ATR ${fmt(lastAnalysis.atr,2)}`;
-  }
-
   const title=$("#chart-title");
   if(title)title.textContent=`${symbolName(state.symbol)} · ${state.interval}`;
-
-  renderAnalysisBits();
-  checkStops(lastAnalysis.price);
-
+  if(marketDataStale){
+   lastAnalysis=null;
+   const box=$("#analysis-result");
+   if(box)box.innerHTML="<div class='notice warn'>Данные устарели. Анализ и открытие демо-позиции временно заблокированы до получения свежих котировок.</div>";
+   const scan=$("#run-scan");if(scan)scan.disabled=true;
+   const status=$("#scan-status");if(status)status.textContent="Сканирование отключено: источник вернул устаревшие свечи.";
+   const priceBox=$("#chart-price");
+   if(priceBox)priceBox.textContent=`${money(currentCandles.at(-1)?.close)} · ${marketDataMeta?.source||"UNKNOWN"} · STALE`;
+  }else{
+   lastAnalysis=analyze(currentCandles,contextCandles,contextInterval);
+   const priceBox=$("#chart-price");
+   if(priceBox)priceBox.textContent=`${money(lastAnalysis.price)} · RSI ${fmt(lastAnalysis.rsi,1)} · ATR ${fmt(lastAnalysis.atr,2)} · ${marketDataMeta.source}`;
+   renderAnalysisBits();checkStops(lastAnalysis.price);
+   const scan=$("#run-scan");if(scan)scan.disabled=false;
+  }
   if(page==="terminal"){
    drawTradeLines();
    connectLiveFeed();
@@ -637,6 +643,7 @@ function calcSetup(direction,entry,stopPct,targetPct){
 }
 
 function openDemo(){
+ if(marketDataStale||!lastAnalysis){alert("Свежих рыночных данных нет. Открытие демо-позиции заблокировано.");return;}
  const side=$("#trade-side")?.value||"LONG";
  const entry=lastAnalysis?.price||currentCandles.at(-1)?.close;
  const qty=Number($("#trade-qty")?.value||0);
@@ -1097,11 +1104,13 @@ async function loadMarkets(){
    const last=c.at(-1);
    const prev=c.at(-2);
    const chg=(last.close-prev.close)/prev.close*100;
+   const meta=c.meta||{};
+   const age=meta.fetchedAt?Math.max(0,Math.round((Date.now()-meta.fetchedAt)/1000)):0;
 
    return `<div class="market-row">
     <div>
      <div class="symbol">${symbolName(s)}</div>
-     <div class="sub">Spot · Public feed</div>
+     <div class="sub">${meta.source||"Public feed"} · ${meta.stale?"STALE":"fresh"} · ${age}s ago</div>
     </div>
     <div class="price">
      ${money(last.close)}
