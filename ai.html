@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#09090b">
 <meta name="club91-build" content="ai-core-live-fix-20261213-2">
 <title>CLUB 91 — AI Core</title>
-<link rel="stylesheet" href="style.css?v=ai-bootstrap-20261213-1">
+<link rel="stylesheet" href="style.css?v=ai-bootstrap-20261213-2">
 </head>
 <body data-page="ai">
 <div id="app"><div style="padding:30px;color:#d6b56d;font:600 14px sans-serif">CLUB 91 · ИНИЦИАЛИЗАЦИЯ AI CORE…</div></div>
@@ -22,11 +22,8 @@
   });
  }
  try{
-  const response=await fetch("market-data.js?v=ai-bootstrap-20261213-1",{cache:"no-store"});
-  if(!response.ok)throw new Error("Market data HTTP "+response.status);
-  const source=await response.text();
-  (new Function(source))();
-  if(!window.CLUB91MarketData)throw new Error("Market data module did not initialize");
+  await loadScript("market-data.js?v=ai-bootstrap-20261213-2");
+  if(!window.CLUB91MarketData)throw new Error("Market data module did not initialize after script load");
   try{
    await loadScript("https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js");
   }catch(e){
