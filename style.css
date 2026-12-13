@@ -2182,3 +2182,16 @@ body[data-page="home"] .footer{margin-top:0}
 @media(max-width:1050px){.royal-hero{grid-template-columns:1fr .85fr;min-height:620px;padding:48px 25px}.royal-emblem-wrap{min-height:420px}.royal-feature-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.home-discipline{grid-template-columns:70px minmax(0,1fr)}.discipline-links{grid-column:2;display:flex;flex-wrap:wrap;gap:20px}}
 @media(max-width:700px){body[data-page="home"] .content{padding:0 12px 28px}.royal-hero{grid-template-columns:1fr;gap:0;min-height:0;padding:38px 20px 58px}.royal-copy h1{font-size:clamp(39px,11vw,62px)}.royal-title-lockup{margin:20px 0}.royal-emblem-wrap{min-height:340px;margin:8px 0 0}.royal-emblem{width:min(84vw,340px)}.orbit-a{width:88vw}.orbit-b{width:96vw}.royal-seal{right:4%;bottom:3%;width:70px;height:70px;font-size:7px}.royal-seal b{font-size:22px}.royal-scroll{bottom:15px}.royal-proof{gap:10px}.royal-proof span{font-size:7px}.home-market-section,.home-command-section{padding-top:43px}.home-market-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.home-coin{padding:15px}.home-coin b{font-size:19px}.royal-feature-grid{grid-template-columns:1fr 1fr;gap:9px}.royal-feature{min-height:250px;padding:16px 14px}.royal-feature h3{font-size:16px}.royal-feature p{font-size:10px}.home-discipline{grid-template-columns:1fr;margin-top:40px;padding:23px}.discipline-mark{width:56px;height:56px;font-size:28px}.discipline-links{grid-column:1;display:grid}.section-heading h2{font-size:22px}.section-heading>a{font-size:8px}}
 @media(prefers-reduced-motion:reduce){.royal-emblem:after,.orbit-a,.orbit-b{animation:none!important}.royal-feature,.home-coin{transition:none!important}}
+
+/* Living panther mascot: slow cinematic idle loop */
+.royal-panther-svg{overflow:visible;transform-origin:50% 55%;animation:pantherBreath 8.8s ease-in-out infinite;filter:drop-shadow(0 0 18px rgba(225,177,82,.24))}
+.panther-head{transform-box:fill-box;transform-origin:50% 55%;animation:pantherHead 8.8s ease-in-out infinite}
+.panther-tail{transform-box:fill-box;transform-origin:12% 50%;animation:pantherTail 8.8s ease-in-out infinite}
+.panther-eyes{transform-box:fill-box;transform-origin:50% 50%;animation:pantherBlink 8.8s linear infinite;filter:drop-shadow(0 0 7px rgba(255,205,83,.95))}
+.royal-emblem-halo{animation:pantherHalo 8.8s ease-in-out infinite}
+@keyframes pantherBreath{0%,100%{transform:translateY(0) scale(1)}45%{transform:translateY(-3px) scale(1.012)}58%{transform:translateY(-4px) scale(1.018)}}
+@keyframes pantherHead{0%,100%{transform:rotate(0)}24%{transform:rotate(-1.2deg)}42%{transform:rotate(1.6deg)}60%{transform:rotate(.4deg)}}
+@keyframes pantherTail{0%,100%{transform:rotate(0)}28%{transform:rotate(-9deg)}48%{transform:rotate(7deg)}72%{transform:rotate(-3deg)}}
+@keyframes pantherBlink{0%,40%,45%,72%,76%,100%{transform:scaleY(1)}42%,43%,74%,75%{transform:scaleY(.08)}}
+@keyframes pantherHalo{0%,100%{opacity:.72;transform:scale(.97)}50%{opacity:1;transform:scale(1.06)}}
+@media(prefers-reduced-motion:reduce){.royal-panther-svg,.panther-head,.panther-tail,.panther-eyes,.royal-emblem-halo{animation:none!important}}
