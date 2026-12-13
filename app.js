@@ -1087,7 +1087,8 @@ function render(){
   loadChart();
  }
 
- if(page==="markets")loadMarkets();\n if(page==="home")loadHomeMarkets();
+ if(page==="markets")loadMarkets();
+ if(page==="home")loadHomeMarkets();
  if(page==="terminal")bindTerminal();
  if(["dashboard","portfolio"].includes(page))bindPositionButtons();
  if(page==="backtest")bindBacktest();
