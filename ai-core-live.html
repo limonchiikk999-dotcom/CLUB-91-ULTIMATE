@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#09090b">
+<meta name="club91-build" content="ai-core-live-fix-20261213-2">
+<title>CLUB 91 — AI Core</title>
+<link rel="stylesheet" href="style.css?v=ai-bootstrap-20261213-1">
+</head>
+<body data-page="ai">
+<div id="app"><div style="padding:30px;color:#d6b56d;font:600 14px sans-serif">CLUB 91 · ИНИЦИАЛИЗАЦИЯ AI CORE…</div></div>
+<script>
+(async function(){
+ const app=document.getElementById("app");
+ function showError(message){
+  app.innerHTML='<div style="margin:24px;padding:22px;border:1px solid #6d5730;border-radius:16px;background:#111;color:#e5d4ad;font:14px/1.6 sans-serif"><b>CLUB 91 · ОШИБКА ЗАГРУЗКИ</b><p>'+String(message).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</p><button onclick="location.reload()" style="padding:12px 18px;background:#d6b56d;border:0;border-radius:8px;font-weight:700">ПОВТОРИТЬ</button></div>';
+ }
+ function loadScript(src){
+  return new Promise((resolve,reject)=>{
+   const s=document.createElement("script");s.src=src;s.onload=resolve;s.onerror=()=>reject(new Error("Не загрузился скрипт: "+src));document.body.appendChild(s);
+  });
+ }
+ try{
+  const response=await fetch("market-data.js?v=ai-bootstrap-20261213-1",{cache:"no-store"});
+  if(!response.ok)throw new Error("Market data HTTP "+response.status);
+  const source=await response.text();
+  (new Function(source))();
+  if(!window.CLUB91MarketData)throw new Error("Market data module did not initialize");
+  try{
+   await loadScript("https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js");
+  }catch(e){
+   try{await loadScript("https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js");}catch(_){}
+  }
+  await loadScript("app.js?v=ai-bootstrap-20261213-1");
+  if(!document.querySelector("#price-chart"))throw new Error("AI Core interface did not render");
+ }catch(error){showError(error.message||error);}
+})();
+</script>
+</body>
+</html>
