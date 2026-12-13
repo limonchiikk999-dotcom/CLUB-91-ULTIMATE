@@ -115,7 +115,7 @@ async function fetchKlines(sym=state.symbol,interval=state.interval,limit=250){
   return a.map(x=>({time:x[0]/1000,open:+x[1],high:+x[2],low:+x[3],close:+x[4],volume:+x[5]}));
  }catch(e){
   const pair=sym.replace("USDT","-USDT");
-  const bar={"1m":"1m","5m":"5m","15m":"15m","1h":"1H","4h":"4H","1d":"1D"}[interval]||"15m";
+  const bar={"1m":"1m","5m":"5m","15m":"15m","1h":"1H","4h":"4H","1d":"1D","1w":"1W"}[interval]||"15m";
   const r=await fetch(`https://www.okx.com/api/v5/market/candles?instId=${pair}&bar=${bar}&limit=${Math.min(limit,300)}`);
   if(!r.ok) throw Error("Поставщики котировок недоступны");
   const j=await r.json();
@@ -166,7 +166,7 @@ function atr(c,p=14){
  return out;
    }
 
-function analyze(c){
+function analyze(c,contextCandles=[],contextInterval="1h"){
  if(!Array.isArray(c)||c.length<70) throw Error("Недостаточно свечей для анализа");
 
  // Не используем незакрытую последнюю свечу: её значения ещё меняются.
@@ -217,20 +217,20 @@ function analyze(c){
  };
  const trendLong=(fast>slow?1:0)+(price>fast?1:0)+(fast>e20[slope]?1:0);
  const trendShort=(fast<slow?1:0)+(price<fast?1:0)+(fast<e20[slope]?1:0);
- addFactor("Тренд EMA",trendLong===3?25:trendLong===2?17:trendLong===1?8:0,
-  trendShort===3?25:trendShort===2?17:trendShort===1?8:0,
+ addFactor("Тренд EMA",trendLong===3?20:trendLong===2?14:trendLong===1?7:0,
+  trendShort===3?20:trendShort===2?14:trendShort===1?7:0,
   "EMA 20/50, положение цены и наклон EMA 20");
  if(trendLong>=2) reasons.push("Трендовые условия поддерживают LONG: EMA и цена согласованы.");
  if(trendShort>=2) reasons.push("Трендовые условия поддерживают SHORT: EMA и цена согласованы.");
 
- const rsiLong=rv>=52&&rv<=68?20:(rv>50&&rv<72?10:rv>72?3:0);
- const rsiShort=rv>=32&&rv<=48?20:(rv>28&&rv<50?10:rv<28?3:0);
+ const rsiLong=rv>=52&&rv<=68?15:(rv>50&&rv<72?8:rv>72?2:0);
+ const rsiShort=rv>=32&&rv<=48?15:(rv>28&&rv<50?8:rv<28?2:0);
  addFactor("RSI / импульс",rsiLong,rsiShort,"RSI 14 с нейтральной зоной и штрафом за крайние значения");
  if(rv>=70) reasons.push("RSI близок к зоне перекупленности: погоня за LONG может быть запоздалой.");
  else if(rv<=30) reasons.push("RSI близок к зоне перепроданности: SHORT может быть запоздалым.");
 
- const macdLong=macdHist>0?(macdHist>prevHist?20:13):0;
- const macdShort=macdHist<0?(macdHist<prevHist?20:13):0;
+ const macdLong=macdHist>0?(macdHist>prevHist?15:10):0;
+ const macdShort=macdHist<0?(macdHist<prevHist?15:10):0;
  addFactor("MACD",macdLong,macdShort,"Положение гистограммы и изменение импульса");
  if(macdLong) reasons.push("MACD подтверждает положительный импульс.");
  if(macdShort) reasons.push("MACD подтверждает отрицательный импульс.");
@@ -248,12 +248,35 @@ function analyze(c){
 
  const volatilityScore=atrPct>=0.15&&atrPct<=2.5?10:(atrPct>=0.08&&atrPct<=3.5?6:2);
  addFactor("Волатильность",volatilityScore,volatilityScore,"ATR 14 в процентах от цены");
+
+ // Подтверждение направления на старшем таймфрейме.
+ let higherAvailable=false;
+ const htfMs={"1m":60000,"5m":300000,"15m":900000,"1h":3600000,"4h":14400000,"1d":86400000,"1w":604800000}[contextInterval]||3600000;
+ let htf=contextCandles.slice();
+ const htfLast=htf.at(-1);
+ if(htfLast && Date.now()<htfLast.time*1000+htfMs-1500) htf=htf.slice(0,-1);
+ if(htf.length>=55){
+  const hc=htf.map(x=>x.close);
+  const he20=ema(hc,20),he50=ema(hc,50);
+  const hp=hc.at(-1),h20=he20.at(-1),h50=he50.at(-1);
+  if([hp,h20,h50].every(Number.isFinite)){
+   higherAvailable=true;
+   const hLong=hp>h20&&h20>h50?15:(hp>h50?8:0);
+   const hShort=hp<h20&&h20<h50?15:(hp<h50?8:0);
+   addFactor("Старший таймфрейм",hLong,hShort,contextInterval+" · EMA 20/50 и цена");
+   if(hLong===15) reasons.push("Старший таймфрейм подтверждает восходящее направление.");
+   if(hShort===15) reasons.push("Старший таймфрейм подтверждает нисходящее направление.");
+  }
+ }
  if(atrPct>3.5) reasons.push("Очень высокая относительная волатильность: риск резких движений повышен.");
  if(atrPct<0.08) reasons.push("Волатильность низкая: потенциал движения может быть ограничен.");
 
- const difference=Math.abs(long-short);
- const direction=Math.max(long,short)>=58&&difference>=10?(long>short?"LONG":"SHORT"):"WAIT";
- const score=Math.round(Math.max(long,short));
+ const availableWeight=higherAvailable?100:85;
+ const longPct=long/availableWeight*100;
+ const shortPct=short/availableWeight*100;
+ const difference=Math.abs(longPct-shortPct);
+ const direction=Math.max(longPct,shortPct)>=58&&difference>=10?(longPct>shortPct?"LONG":"SHORT"):"WAIT";
+ const score=Math.round(Math.max(longPct,shortPct));
  const confidence=score;
  if(direction==="WAIT") reasons.push("Факторы недостаточно согласованы: базовый сценарий — ждать, а не входить.");
  if(!reasons.length) reasons.push("Выраженного преимущества одной стороны пока нет.");
@@ -266,7 +289,7 @@ function analyze(c){
  return {
   price,ema20:fast,ema50:slow,rsi:rv,atr:av,macd:macdNow,macdSignal,
   volumeRatio,atrPct,structureLong,structureShort,
-  longScore:Math.round(long),shortScore:Math.round(short),
+  longScore:Math.round(longPct),shortScore:Math.round(shortPct),
   direction,score,confidence,entry,sl,tp,reasons,factors,
   closedCandleTime:data[i].time
  };
@@ -514,12 +537,16 @@ async function loadChart(){
  disconnectLiveFeed();
 
  try{
-  const candles=await fetchKlines();
+  const contextInterval={"1m":"5m","5m":"15m","15m":"1h","1h":"4h","4h":"1d","1d":"1w"}[state.interval]||"1h";
+  const [candles,contextCandles]=await Promise.all([
+   fetchKlines(state.symbol,state.interval,250),
+   fetchKlines(state.symbol,contextInterval,180).catch(()=>[])
+  ]);
   if(requestId!==chartRequestId)return;
 
   currentCandles=candles;
   initChart(currentCandles);
-  lastAnalysis=analyze(currentCandles);
+  lastAnalysis=analyze(currentCandles,contextCandles,contextInterval);
 
   const priceBox=$("#chart-price");
   if(priceBox){
