@@ -55,12 +55,12 @@ async function load(onProgress){
  const id=++request,symbol=$("#asset").value,tf=$("#timeframe").value;
  $("#feed-status").textContent="UPDATING";$("#feed-status").className="intel-status";
  $("#brief").textContent="Загружаем данные и проверяем факторы…";
- if(onProgress)onProgress(12,"ПОДКЛЮЧЕНИЕ К РЫНКУ","Проверяем доступность источников данных");
+ if(onProgress)await onProgress(12,"ПОДКЛЮЧЕНИЕ К РЫНКУ","Проверяем доступность источников данных");
  try{
   const htfTf={"15m":"1h","1h":"4h","4h":"1d","1d":"1d"}[tf];
   const results=await Promise.all([getCandles(symbol,tf),getCandles(symbol,htfTf,180).catch(()=>[]),getOrderBook(symbol).catch(()=>null)]);
   if(id!==request)return false;
-  if(onProgress)onProgress(62,"ДАННЫЕ ПОЛУЧЕНЫ","Свечи и рыночный контекст загружены");
+  if(onProgress)await onProgress(62,"ДАННЫЕ ПОЛУЧЕНЫ","Свечи и рыночный контекст загружены");
   const meta=results[0].meta||{};
   renderOrderBook(results[2]);chartInit(results[0].slice(0,-1));
   $("#chart-title").textContent=symbol.replace("USDT"," / USDT")+" · "+tf;
@@ -70,12 +70,12 @@ async function load(onProgress){
    $("#factors").innerHTML="<div class='intel-empty'>Анализ приостановлен: данные устарели.</div>";
    $("#updated").textContent="Последняя свеча: "+new Date(meta.lastCandleTime*1000).toLocaleString("ru-RU");return false;
   }
-  if(onProgress)onProgress(84,"АНАЛИЗ ФАКТОРОВ","Рассчитываем структуру, импульс и волатильность");
+  if(onProgress)await onProgress(84,"АНАЛИЗ ФАКТОРОВ","Рассчитываем структуру, импульс и волатильность");
   last=analyze(results[0],results[1]);render(last);
   $("#feed-status").textContent="CONNECTED · "+meta.source+" · "+Math.max(0,Math.round((Date.now()-meta.fetchedAt)/1000))+"s";
   $("#feed-status").className="intel-status";
   $("#updated").textContent="Источник: "+meta.source+" · Получено: "+new Date(meta.fetchedAt).toLocaleTimeString("ru-RU")+" · Возраст свечи: "+Math.round(meta.lagMs/1000)+"s";
-  if(onProgress)onProgress(100,"АНАЛИЗ ЗАВЕРШЁН","Рыночная сводка готова к просмотру");
+  if(onProgress)await onProgress(100,"АНАЛИЗ ЗАВЕРШЁН","Рыночная сводка готова к просмотру");
   return true;
  }catch(e){
   if(id!==request)return false;
@@ -110,10 +110,23 @@ $("#refresh").addEventListener("click",()=>{
  load().finally(()=>{
   button.disabled=false;button.classList.remove("is-loading");button.innerHTML=original;
  });
-});function launchProgress(value,status,detail){
- const ring=$("#intel-scan-ring");ring.style.setProperty("--scan-progress",value+"%");
- $("#intel-scan-percent").innerHTML=String(value).padStart(2,"0")+'<span>%</span>';
+});let scanProgressValue=0,scanAnimationFrame=0;
+function launchProgress(value,status,detail){
+ const ring=$("#intel-scan-ring"),percent=$("#intel-scan-percent");
  $("#intel-scan-status").textContent=status;$("#intel-scan-detail").textContent=detail;
+ if(scanAnimationFrame)cancelAnimationFrame(scanAnimationFrame);
+ const from=scanProgressValue,to=value,duration=Math.max(850,Math.min(3000,(to-from)*42)),started=performance.now();
+ return new Promise(resolve=>{
+  const tick=now=>{
+   const t=Math.min(1,(now-started)/duration),ease= t<.5?4*t*t*t:1-Math.pow(-2*t+2,3)/2;
+   scanProgressValue=from+(to-from)*ease;
+   ring.style.setProperty("--scan-progress",scanProgressValue+"%");
+   percent.innerHTML=String(Math.round(scanProgressValue)).padStart(2,"0")+'<span>%</span>';
+   if(t<1)scanAnimationFrame=requestAnimationFrame(tick);
+   else{scanProgressValue=to;scanAnimationFrame=0;resolve();}
+  };
+  scanAnimationFrame=requestAnimationFrame(tick);
+ });
 }
 $("#intel-launch-button").addEventListener("click",async()=>{
  const launch=$("#intel-launch"),button=$("#intel-launch-button");
@@ -127,7 +140,8 @@ $("#intel-launch-button").addEventListener("click",async()=>{
   $("#intel-launch-error").textContent="Не удалось получить свежие данные. Проверь соединение и повтори запуск.";
   return;
  }
- await new Promise(resolve=>setTimeout(resolve,1200));
+ launch.classList.add("is-evaporating");
+ await new Promise(resolve=>setTimeout(resolve,2500));
  launch.classList.add("is-exiting");document.body.classList.add("intel-ready");
 });
 $("#asset").addEventListener("change",load);$("#timeframe").addEventListener("change",load);
