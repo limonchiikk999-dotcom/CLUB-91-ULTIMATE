@@ -79,13 +79,25 @@ async function okxCandles(symbol,tf,limit){
  if(r.data.code!=="0"||!Array.isArray(r.data.data)||!r.data.data.length)throw new Error("OKX returned no candle data");
  return attachMeta(normalizeCandles(r.data.data,"OKX"),r.source,r.fetchedAt,tf);
 }
+async function coinbaseCandles(symbol,tf,limit){
+ const granularity={"1m":60,"5m":300,"15m":900,"1h":3600,"4h":14400,"1d":86400}[tf];
+ if(!granularity)throw new Error("Coinbase does not support timeframe "+tf);
+ const base=symbol.endsWith("USDT")?symbol.slice(0,-4):symbol;
+ const product=base+"-USD";
+ const url="https://api.exchange.coinbase.com/products/"+encodeURIComponent(product)+"/candles?granularity="+granularity;
+ const r=await requestJson(url,"Coinbase",{timeoutMs:6500,retries:0});
+ if(!Array.isArray(r.data)||!r.data.length)throw new Error("Coinbase returned no candle data");
+ const rows=r.data.map(row=>[row[0],row[3],row[2],row[1],row[4],row[5]]);
+ return attachMeta(normalizeCandles(rows,"Coinbase"),r.source,r.fetchedAt,tf);
+}
 async function getCandles(symbol,tf="15m",limit=250){
  if(!/^[A-Z0-9]{5,20}$/.test(symbol))throw new Error("Invalid market symbol");
- let firstError;
- try{return await binanceCandles(symbol,tf,limit);}
- catch(error){firstError=error;}
- try{return await okxCandles(symbol,tf,limit);}
- catch(error){throw new Error("Binance: "+firstError.message+" · OKX: "+error.message);}
+ const errors=[];
+ for(const provider of [binanceCandles,okxCandles,coinbaseCandles]){
+  try{return await provider(symbol,tf,limit);}
+  catch(error){errors.push(provider.name.replace("Candles","")+": "+error.message);}
+ }
+ throw new Error("Не удалось получить рыночные данные. "+errors.join(" · "));
 }
 function normalizeBook(bids,asks,source,fetchedAt){
  const clean=rows=>rows.map(x=>({price:+x[0],qty:+x[1]})).filter(x=>Number.isFinite(x.price)&&Number.isFinite(x.qty)&&x.price>0&&x.qty>0);
