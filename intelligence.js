@@ -95,5 +95,14 @@ document.querySelectorAll(".intel-custom-select").forEach(box=>{
  }));
 });
 document.addEventListener("click",e=>{if(!e.target.closest(".intel-custom-select"))document.querySelectorAll(".intel-custom-select.open").forEach(x=>{x.classList.remove("open");x.querySelector(".intel-select-trigger").setAttribute("aria-expanded","false");});});
-$("#refresh").addEventListener("click",load);$("#asset").addEventListener("change",load);$("#timeframe").addEventListener("change",load);load();
+$("#refresh").addEventListener("click",()=>{
+ const button=$("#refresh");
+ if(button.disabled)return;
+ const original=button.innerHTML;
+ button.disabled=true;button.classList.add("is-loading");
+ button.innerHTML='<span class="intel-refresh-icon" aria-hidden="true">⟳</span> Обновляем исследования…';
+ load().finally(()=>{
+  button.disabled=false;button.classList.remove("is-loading");button.innerHTML=original;
+ });
+});$("#asset").addEventListener("change",load);$("#timeframe").addEventListener("change",load);load();
 })();
