@@ -48,4 +48,7 @@
 - New page: `performance.html`.
 All progress and demo history remain local to the current browser. No real-money trading or guaranteed income features are included.
 
-- AI Core: staged scan animation with a central completion ring and RSI / EMA / ATR+MACD progress indicators. Percentages represent scan completion, not trade success probability.
+- AI Core: staged scan animation with a central royal-gold ring. During scanning it shows progress; when complete it settles on a 0–100 technical-factor confluence score. The score is not a probability of profit.
+- AI analysis combines EMA trend and slope, RSI momentum, MACD histogram, recent swing structure, relative volume and ATR-based volatility filtering. It excludes the still-forming candle where possible and shows LONG / SHORT only when minimum confluence and directional separation thresholds are met; otherwise it returns WAIT.
+- Entry / Stop Loss / Take Profit are educational scenario levels derived from the latest closed candle and ATR. They are not execution instructions or validated predictions.
+- Improving a score does not establish predictive accuracy. Accuracy must be measured with out-of-sample and walk-forward tests including fees, spread and slippage.
