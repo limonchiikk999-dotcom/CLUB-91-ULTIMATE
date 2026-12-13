@@ -32,7 +32,7 @@ const money=n=>"$"+fmt(n);
 const symbolName=s=>s.replace("USDT","/USDT");
 
 const links=[
- ["intelligence.html","♛","Intelligence"],
+ ["intelligence.html","♛","Аналитический центр"],
  ["dashboard.html","▦","Dashboard"],
  ["terminal.html","⌁","Terminal"],
  ["ai.html","✳","AI Core"],
@@ -61,7 +61,7 @@ const titles={
 
 function shell(content){
  const nav=links.map(([href,ico,label])=>
- `<a href="${href}" class="${page===href.replace(".html","")?"active":""}">
+ `<a href="${href}" class="${page===href.replace(".html","")?"active":""} ${href==="intelligence.html"?"nav-intelligence":""}">
  <span class="ico">${ico}</span>${label}</a>`).join("");
 
  $("#app").innerHTML=`
