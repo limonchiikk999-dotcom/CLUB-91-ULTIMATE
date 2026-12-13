@@ -608,28 +608,50 @@ function closeDemo(id,price=null,reason="MANUAL",shouldRender=true){
  }
 }
 
-function checkStops(price){
- if(!Number.isFinite(Number(price))||!state.positions.length)return;
+function checkStops(price, symbol = state.symbol){
+  if(!Number.isFinite(Number(price)) || !state.positions.length){
+    return;
+  }
 
- const hits=state.positions.filter(p=>
-  p.side==="LONG"
-   ?(price<=p.sl||price>=p.tp)
-   :(price>=p.sl||price<=p.tp)
- );
+  const hits = state.positions.filter(p =>
+    p.symbol === symbol &&
+    (
+      p.side === "LONG"
+        ? price <= p.sl || price >= p.tp
+        : price >= p.sl || price <= p.tp
+    )
+  );
 
- if(!hits.length)return;
+  if(!hits.length) return;
 
- hits.forEach(p=>{
-  const reason=p.side==="LONG"
-   ?(price<=p.sl?"STOP LOSS":"TAKE PROFIT")
-   :(price>=p.sl?"STOP LOSS":"TAKE PROFIT");
+  hits.forEach(p => {
+    let reason;
+    let exitPrice;
 
-  closeDemo(p.id,price,reason,false);
- });
+    if(p.side === "LONG"){
+      if(price <= p.sl){
+        reason = "STOP LOSS";
+        exitPrice = p.sl;
+      }else{
+        reason = "TAKE PROFIT";
+        exitPrice = p.tp;
+      }
+    }else{
+      if(price >= p.sl){
+        reason = "STOP LOSS";
+        exitPrice = p.sl;
+      }else{
+        reason = "TAKE PROFIT";
+        exitPrice = p.tp;
+      }
+    }
 
- render();
+    closeDemo(p.id, exitPrice, reason, false);
+  });
+
+  render();
 }
-
+  
 function positionsTable(){
  if(!state.positions.length){
   return `<div class="empty">Открытых демо-позиций пока нет.</div>`;
