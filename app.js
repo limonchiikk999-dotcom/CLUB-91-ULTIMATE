@@ -990,6 +990,7 @@ function render(){
  if(page==="terminal"){
   html=head(page,"Рыночный график и демо-исполнение. Все ордера виртуальные.")+
   `<div class="notice">DEMO ONLY. Реальные ордера не отправляются.</div>
+  <div id="terminal-analysis-bridge"></div>
   <div class="grid two"><div>${chartMarkup()}
   <div class="card" style="margin-top:14px"><h3>Открытые позиции</h3>
   <div id="positions">${positionsTable()}</div></div></div>
@@ -1165,6 +1166,24 @@ function bindCommon(){
 }
 
 function bindTerminal(){
+ const carried=state.lastAnalysis&&state.lastAnalysis.symbol===state.symbol?state.lastAnalysis:null;
+ const bridge=$("#terminal-analysis-bridge");
+ if(carried&&bridge){
+  bridge.innerHTML='<div class="card analysis-bridge"><div class="eyebrow">AI CORE · TRANSFERRED SCENARIO</div><h3>'+symbolName(carried.symbol)+' · '+carried.interval+' · '+carried.direction+'</h3><div class="analysis-bridge-score"><b>'+carried.score+'/100</b><span>согласованность факторов на момент анализа</span></div><div class="grid three"><div><small>ANALYSIS PRICE</small><b>'+money(carried.price)+'</b></div><div><small>AI ENTRY IDEA</small><b>'+fmt(carried.entry,2)+'</b></div><div><small>ANALYZED</small><b>'+new Date(carried.analyzedAt).toLocaleString("ru-RU")+'</b></div></div><p class="sub">Это сохранённый результат анализа, а не новый сигнал. Текущая цена может отличаться. Проверь параметры перед демо-входом.</p></div>';
+  if(carried.direction==="LONG"||carried.direction==="SHORT"){
+   const sideInput=$("#trade-side"),sideLabel=$("#trade-side-value");
+   if(sideInput)sideInput.value=carried.direction;
+   if(sideLabel)sideLabel.textContent=carried.direction;
+   $("[data-side]").forEach(o=>{const active=o.dataset.side===carried.direction;o.classList.toggle("is-selected",active);o.setAttribute("aria-selected",String(active));});
+  }
+  const sl=$("#trade-sl"),tp=$("#trade-tp");
+  if(sl&&tp&&carried.price>0&&carried.sl>0&&carried.tp>0){
+   sl.value=fmt(Math.abs(carried.price-carried.sl)/carried.price*100,2);
+   tp.value=fmt(Math.abs(carried.tp-carried.price)/carried.price*100,2);
+  }
+ }else if(bridge){
+  bridge.innerHTML='<div class="notice">Нет сохранённого анализа для '+symbolName(state.symbol)+'. Сначала выполни AI Analysis.</div>';
+ }
  const picker=$("#trade-side-picker"),native=$("#trade-side");
  const trigger=$("#trade-side-trigger"),menu=$("#trade-side-menu"),value=$("#trade-side-value");
  const closeMenu=()=>{
