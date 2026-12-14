@@ -2560,3 +2560,20 @@ input[type="checkbox"]{accent-color:var(--gold)}
  .royal-select-trigger{min-height:58px}
  .royal-select-option{min-height:60px;font-size:16px}
 }
+
+
+/* CLUB 91 · Trade Accuracy circular performance meter */
+.performance-overview{display:grid;grid-template-columns:minmax(260px,.9fr) minmax(0,1.4fr);gap:14px;margin-bottom:14px}
+.accuracy-card{display:flex;flex-direction:column;justify-content:space-between;gap:18px;min-height:290px;border-color:rgba(220,183,105,.3);background:radial-gradient(circle at 50% 70%,rgba(211,171,91,.09),transparent 58%),linear-gradient(145deg,#15120c,#0b0a08)}
+.accuracy-card h3{margin:8px 0 5px;color:#f0dfb8}
+.accuracy-ring-wrap{display:flex;align-items:center;justify-content:center;flex-direction:column;gap:10px}
+.accuracy-ring{--accuracy:0%;width:156px;height:156px;border-radius:50%;display:grid;place-items:center;position:relative;background:conic-gradient(#e2bd70 var(--accuracy),rgba(226,189,112,.12) var(--accuracy));box-shadow:0 0 30px rgba(218,177,91,.12),inset 0 0 18px rgba(0,0,0,.4)}
+.accuracy-ring:before{content:"";position:absolute;inset:8px;border-radius:50%;background:radial-gradient(circle at 35% 25%,#201a0e,#090806 72%);border:1px solid rgba(226,189,112,.24)}
+.accuracy-ring-core{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:4px}
+.accuracy-ring-core strong{font-size:31px;line-height:1;color:#f3d58f;text-shadow:0 0 16px rgba(226,189,112,.25);font-variant-numeric:tabular-nums}
+.accuracy-ring-core span{font-size:9px;letter-spacing:2px;color:#a9946a;font-weight:800}
+.accuracy-count{font-size:12px;color:#b9ad96;text-align:center}
+.accuracy-foot{font-size:11px;line-height:1.55;color:#8f8778;border-top:1px solid rgba(226,189,112,.13);padding-top:12px}
+.performance-kpis{align-content:stretch}
+.performance-kpis .card{min-width:0}
+@media(max-width:900px){.performance-overview{grid-template-columns:1fr}.accuracy-card{min-height:260px}}
