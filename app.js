@@ -1161,12 +1161,12 @@ function bindTerminal(){
   menu.hidden=!opening;trigger.setAttribute("aria-expanded",String(opening));
   picker?.classList.toggle("is-open",opening);
  });
- $("[data-side]",picker||document).forEach(option=>{
+ $$("[data-side]",picker||document).forEach(option=>{
   option.addEventListener("click",()=>{
    const side=option.dataset.side;
    if(native){native.value=side;native.dispatchEvent(new Event("change",{bubbles:true}));}
    if(value)value.textContent=side;
-   $("[data-side]",picker).forEach(item=>{
+   $$("[data-side]",picker).forEach(item=>{
     const selected=item.dataset.side===side;
     item.classList.toggle("is-selected",selected);
     item.setAttribute("aria-selected",String(selected));
