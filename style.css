@@ -2329,3 +2329,173 @@ body[data-page="ai"] #ai-back-to-market{white-space:normal}
  body[data-page="ai"] .ai-market-picker{align-items:flex-start;flex-direction:column}
  body[data-page="ai"] .ai-market-picker select{width:100%}
 }
+
+
+/* =====================================================
+   CLUB 91 · ROYAL DESIGN PASS 01
+   Unifies the existing interface around Obsidian Black
+   and Royal Gold. Semantic profit/loss colors stay intact.
+===================================================== */
+:root{
+  --bg:#070706;
+  --bg-soft:#0c0b09;
+  --panel:#11100d;
+  --panel-2:#17150f;
+  --panel-3:#211d13;
+  --orange:#d9ad55;
+  --yellow:#f2d48a;
+  --text:#f4efe4;
+  --muted:#a49b88;
+  --border:rgba(222,185,105,.14);
+  --shadow:0 18px 52px rgba(0,0,0,.42);
+  --gold:#e5bd69;
+  --gold-bright:#ffe5a1;
+  --gold-dim:#94733c;
+}
+html,body{
+  background-color:var(--bg);
+}
+body{
+  background:
+    radial-gradient(ellipse at 78% -8%,rgba(190,145,57,.105),transparent 36%),
+    radial-gradient(ellipse at 4% 42%,rgba(125,91,32,.055),transparent 34%),
+    linear-gradient(180deg,#090806 0%,#070706 58%,#090806 100%);
+}
+a{color:var(--gold)}
+a:hover{color:var(--gold-bright)}
+::selection{background:rgba(218,177,91,.35);color:#fff8e8}
+::-webkit-scrollbar-thumb{background:#5b4828}
+::-webkit-scrollbar-thumb:hover{background:var(--gold)}
+.sidebar{
+  background:linear-gradient(180deg,rgba(15,13,9,.98),rgba(9,8,6,.98));
+  border-right-color:rgba(222,185,105,.16);
+}
+.brand-mark{
+  background:linear-gradient(145deg,#fff0bd 0%,#dcb45e 42%,#80571e 100%);
+  color:#1b1408;
+  box-shadow:0 0 25px rgba(218,177,91,.22),inset 0 1px rgba(255,255,255,.55);
+}
+.nav a.active{
+  border-color:rgba(225,188,106,.28);
+  background:linear-gradient(100deg,rgba(205,157,67,.19),rgba(205,157,67,.045));
+  box-shadow:inset 3px 0 var(--gold),0 0 22px rgba(190,145,57,.055);
+}
+.nav .ico,.eyebrow,.accent{color:var(--gold)}
+.mode{
+  border-color:rgba(222,185,105,.24);
+  background:linear-gradient(145deg,rgba(218,177,91,.105),rgba(218,177,91,.025));
+}
+.mode strong,.scan-items b{color:var(--gold-bright)}
+.topbar{
+  background:rgba(9,8,6,.9);
+  border-bottom-color:rgba(222,185,105,.13);
+}
+.demo-pill{
+  color:var(--gold-bright);
+  border-color:rgba(222,185,105,.22);
+  background:rgba(218,177,91,.075);
+}
+.hero{
+  border-color:rgba(222,185,105,.25);
+  background:
+    radial-gradient(ellipse at 83% 48%,rgba(202,157,66,.19),transparent 43%),
+    linear-gradient(120deg,#1b160d 0%,#100e0a 58%,#171208 100%);
+}
+.hero-orb{background:radial-gradient(circle,rgba(218,177,91,.2),transparent 70%)}
+.hero h1 span{
+  color:var(--gold-bright);
+  text-shadow:0 0 30px rgba(218,177,91,.25);
+}
+.btn:not(.secondary):not(.ghost):not(.danger){
+  background:linear-gradient(120deg,#f6df9e 0%,#d9ad55 48%,#946622 100%);
+  color:#211706;
+  box-shadow:0 5px 20px rgba(190,145,57,.17),inset 0 1px rgba(255,255,255,.55);
+}
+.btn:not(.secondary):not(.ghost):not(.danger):hover{
+  color:#160f04;
+  box-shadow:0 8px 26px rgba(190,145,57,.28),inset 0 1px rgba(255,255,255,.65);
+}
+.btn.secondary,.btn.ghost{
+  border-color:rgba(222,185,105,.2);
+}
+.card,.performance-card,.lesson-card{
+  border-color:rgba(222,185,105,.13);
+  background:linear-gradient(145deg,rgba(25,22,15,.98),rgba(13,12,9,.98));
+  box-shadow:0 10px 28px rgba(0,0,0,.2);
+}
+.card:hover,.performance-card:hover{
+  border-color:rgba(222,185,105,.26);
+}
+.stat-value{font-variant-numeric:tabular-nums}
+.chart-card{border-color:rgba(222,185,105,.16)}
+#price-chart{background:#100e0a}
+.chip:hover,.chip.active{
+  border-color:rgba(222,185,105,.45);
+  background:rgba(218,177,91,.13);
+  color:var(--gold-bright);
+}
+.scan-card{
+  border-color:rgba(222,185,105,.28);
+  background:
+    radial-gradient(circle at 50% 35%,rgba(218,177,91,.12),transparent 55%),
+    linear-gradient(145deg,#1b170e,#100e0a 65%);
+}
+.scan-ring{
+  background:conic-gradient(var(--gold-bright) var(--scan-progress),#332a19 var(--scan-progress));
+  box-shadow:0 0 24px rgba(218,177,91,.18),inset 0 0 18px rgba(0,0,0,.4);
+}
+.scan-ring::after{border-color:rgba(222,185,105,.22)}
+.scan-ring span{color:var(--gold-bright);text-shadow:0 0 15px rgba(218,177,91,.45)}
+#run-scan{
+  background:linear-gradient(120deg,#f6df9e,#d9ad55 52%,#946622);
+  color:#211706;
+  box-shadow:0 5px 25px rgba(190,145,57,.2);
+}
+#run-scan:hover{box-shadow:0 8px 30px rgba(190,145,57,.32)}
+.progress-track{background:#302817}
+.progress-fill{
+  background:linear-gradient(90deg,#94733c,#d9ad55,#ffe5a1);
+  box-shadow:0 0 15px rgba(218,177,91,.35);
+}
+.lesson-card:hover{border-color:rgba(222,185,105,.42)}
+.lesson-task{
+  border-left-color:var(--gold);
+  background:rgba(218,177,91,.07);
+}
+.lesson-task b,.lesson-card .eyebrow{color:var(--gold-bright)}
+.quiz-card{
+  border-color:rgba(222,185,105,.22);
+  background:linear-gradient(145deg,#211b10,#12100b);
+}
+.quiz-options button:hover{
+  border-color:var(--gold);
+  background:rgba(218,177,91,.08);
+}
+input:focus,select:focus,textarea:focus{
+  border-color:rgba(222,185,105,.65);
+  box-shadow:0 0 0 3px rgba(218,177,91,.09);
+}
+input[type="checkbox"]{accent-color:var(--gold)}
+.notice{
+  border-color:rgba(222,185,105,.2);
+  background:rgba(218,177,91,.06);
+  color:#d5c49e;
+}
+.tag.warn{
+  color:var(--gold-bright);
+  border-color:rgba(222,185,105,.24);
+  background:rgba(218,177,91,.08);
+}
+@media(min-width:1500px){
+  .content{max-width:1840px;padding-left:38px;padding-right:38px}
+  .shell{grid-template-columns:265px minmax(0,1fr)}
+}
+@media(max-width:760px){
+  .hero{background:
+    radial-gradient(ellipse at 88% 18%,rgba(202,157,66,.16),transparent 45%),
+    linear-gradient(145deg,#1a150c,#100e0a 72%)}
+  .content{padding-left:14px;padding-right:14px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{scroll-behavior:auto!important;animation-duration:.01ms!important;transition-duration:.01ms!important}
+}
