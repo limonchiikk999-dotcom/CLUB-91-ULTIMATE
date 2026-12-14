@@ -32,6 +32,7 @@ try {
     ...saved,
     positions:Array.isArray(saved.positions)?saved.positions:[],
     history:Array.isArray(saved.history)?saved.history:[],
+    lastAnalysis:saved.lastAnalysis&&typeof saved.lastAnalysis==="object"?saved.lastAnalysis:null,
     watch:Array.isArray(saved.watch)?saved.watch:[...defaults.watch],
     academy:{
       ...fresh.academy,
@@ -693,10 +694,15 @@ function openDemo(){
   alert("Недостаточно демо-баланса.");return;
  }
 
+ const sourceAnalysis=state.lastAnalysis&&state.lastAnalysis.symbol===state.symbol?state.lastAnalysis:null;
  const pos={
   id:Date.now(),symbol:state.symbol,side,qty,entry,
   sl:s.sl,tp:s.tp,opened:new Date().toISOString(),
-  margin,fee:0
+  margin,fee:0,
+  analysisSnapshot:sourceAnalysis?JSON.parse(JSON.stringify(sourceAnalysis)):null,
+  analysisSide:sourceAnalysis?.direction||null,
+  analysisScore:sourceAnalysis?.score??null,
+  analysisInterval:sourceAnalysis?.interval||state.interval
  };
 
  state.balance-=margin;
@@ -1035,6 +1041,7 @@ function render(){
     <div class="card ai-factor-card"><div class="card-title">РАЗБОР ФАКТОРОВ</div><div id="ai-factor-breakdown"><div class="empty">Факторы появятся после анализа.</div></div></div>
    </div>
    <div class="notice ai-method-note">Оценка 0–100 отражает согласованность технических факторов, а не вероятность прибыли. AI Core использует алгоритмическую модель, а не подключённую LLM. Сценарий учебный, не гарантия результата.</div>
+   <div class="ai-next-step card"><div><div class="eyebrow">NEXT · DEMO EXECUTION</div><h3>Сценарий готов к проверке</h3><p class="sub">Инструмент, направление и исходный анализ будут переданы в терминал. Объём и риск проверь отдельно.</p></div><a class="btn" href="terminal.html">ПЕРЕЙТИ К ДЕМО-СДЕЛКЕ ↗</a></div>
   </section>`;
  }
  if(page==="markets"){
@@ -1425,6 +1432,8 @@ function bindScan(){
    detail.textContent="Расчёт завершён. Показываем фактическую согласованность факторов.";
    $("#ai-scan-source",overlay).textContent=`${(meta?.source||"PUBLIC FEED").toUpperCase()} · ${state.symbol} · ${state.interval}`;
    await animateAiRing(ring,percent,score,Math.max(2600,score*48));
+   state.lastAnalysis={...JSON.parse(JSON.stringify(analysis)),symbol:state.symbol,interval:state.interval,analyzedAt:new Date().toISOString(),source:meta?.source||"PUBLIC FEED"};
+   save();
    const box=$("#analysis-result");if(box)box.innerHTML=analysisCard(analysis);
    const factors=$("#ai-factor-breakdown");
    if(factors)factors.innerHTML=analysis.factors.map(f=>{
