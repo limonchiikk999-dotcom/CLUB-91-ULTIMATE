@@ -982,7 +982,16 @@ function render(){
   <div class="form-grid" style="margin-top:15px">
   <div class="field full"><label>ИНСТРУМЕНТ</label>
   <select id="trade-symbol">${["BTCUSDT","ETHUSDT","BNBUSDT","SOLUSDT"].map(s=>`<option ${s===state.symbol?"selected":""}>${s}</option>`).join("")}</select></div>
-  <div class="field"><label>НАПРАВЛЕНИЕ</label><select id="trade-side"><option>LONG</option><option>SHORT</option></select></div>
+  <div class="field"><label>НАПРАВЛЕНИЕ</label>
+  <div class="royal-select" id="trade-side-picker">
+   <select id="trade-side" class="royal-select-native" aria-hidden="true" tabindex="-1"><option>LONG</option><option>SHORT</option></select>
+   <button type="button" class="royal-select-trigger" id="trade-side-trigger" aria-haspopup="listbox" aria-expanded="false"><span id="trade-side-value">LONG</span><span class="royal-select-chevron">⌄</span></button>
+   <div class="royal-select-menu" id="trade-side-menu" role="listbox" aria-label="Направление сделки" hidden>
+    <button type="button" class="royal-select-option is-selected" data-side="LONG" role="option" aria-selected="true"><span>LONG</span><i></i></button>
+    <button type="button" class="royal-select-option" data-side="SHORT" role="option" aria-selected="false"><span>SHORT</span><i></i></button>
+   </div>
+  </div>
+ </div>
   <div class="field"><label>ОБЪЁМ (BASE)</label><input id="trade-qty" type="number" step="0.0001" min="0" value="0.001"></div>
   <div class="field"><label>STOP LOSS %</label><input id="trade-sl" type="number" min=".1" max="20" step=".1" value="1"></div>
   <div class="field"><label>TAKE PROFIT %</label><input id="trade-tp" type="number" min=".1" max="50" step=".1" value="2"></div>
@@ -1139,6 +1148,34 @@ function bindCommon(){
 }
 
 function bindTerminal(){
+ const picker=$("#trade-side-picker"),native=$("#trade-side");
+ const trigger=$("#trade-side-trigger"),menu=$("#trade-side-menu"),value=$("#trade-side-value");
+ const closeMenu=()=>{
+  if(!menu||!trigger)return;
+  menu.hidden=true;trigger.setAttribute("aria-expanded","false");
+  picker?.classList.remove("is-open");
+ };
+ trigger?.addEventListener("click",()=>{
+  if(!menu)return;
+  const opening=menu.hidden;
+  menu.hidden=!opening;trigger.setAttribute("aria-expanded",String(opening));
+  picker?.classList.toggle("is-open",opening);
+ });
+ $("[data-side]",picker||document).forEach(option=>{
+  option.addEventListener("click",()=>{
+   const side=option.dataset.side;
+   if(native){native.value=side;native.dispatchEvent(new Event("change",{bubbles:true}));}
+   if(value)value.textContent=side;
+   $("[data-side]",picker).forEach(item=>{
+    const selected=item.dataset.side===side;
+    item.classList.toggle("is-selected",selected);
+    item.setAttribute("aria-selected",String(selected));
+   });
+   closeMenu();
+  });
+ });
+ document.addEventListener("click",e=>{if(picker&&!picker.contains(e.target))closeMenu();});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape")closeMenu();});
  $("#open-trade")?.addEventListener("click",openDemo);
 }
 
