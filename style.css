@@ -2577,3 +2577,16 @@ input[type="checkbox"]{accent-color:var(--gold)}
 .performance-kpis{align-content:stretch}
 .performance-kpis .card{min-width:0}
 @media(max-width:900px){.performance-overview{grid-template-columns:1fr}.accuracy-card{min-height:260px}}
+
+/* AI-to-terminal handoff */
+.analysis-bridge{margin:0 0 14px;border-color:rgba(222,185,105,.34);background:linear-gradient(125deg,rgba(218,177,91,.09),rgba(9,8,6,.96))}
+.analysis-bridge h3{margin:6px 0;color:#f1dfb8}
+.analysis-bridge-score{display:flex;align-items:baseline;gap:10px;margin:12px 0}
+.analysis-bridge-score b{font-size:28px;color:#f0d18a}
+.analysis-bridge-score span,.analysis-bridge small{font-size:11px;color:#a99a7c}
+.analysis-bridge .grid{margin:10px 0}
+.analysis-bridge .grid>div{display:flex;flex-direction:column;gap:5px}
+.analysis-bridge .grid b{color:#ead9b4;font-variant-numeric:tabular-nums}
+.ai-next-step{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:16px;border-color:rgba(222,185,105,.35)}
+.ai-next-step h3{margin:5px 0;color:#f1dfb8}
+@media(max-width:700px){.ai-next-step{align-items:stretch;flex-direction:column}.ai-next-step .btn{width:100%;text-align:center}.analysis-bridge .grid{grid-template-columns:1fr 1fr}}
