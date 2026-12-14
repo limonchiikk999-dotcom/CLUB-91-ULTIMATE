@@ -517,7 +517,7 @@ function updateLiveCandle(k){
  const priceBox=$("#chart-price");
  if(priceBox)priceBox.textContent=`${money(candle.close)} · LIVE · BINANCE WS`;
  updatePriceLine(candle.close);
- checkStops(candle.close,state.symbol);
+ checkStops(candle.close,state.symbol,{high:candle.high,low:candle.low});
 }
 function scheduleReconnect(){
  if(reconnectTimer||page!=="terminal")return;
@@ -731,50 +731,34 @@ function closeDemo(id,price=null,reason="MANUAL",shouldRender=true){
  }
 }
 
-function checkStops(price, symbol = state.symbol){
-  if(!Number.isFinite(Number(price)) || !state.positions.length){
-    return;
+function checkStops(price, symbol = state.symbol, candleRange = null){
+ const current=Number(price);
+ if(!Number.isFinite(current)||!state.positions.length)return;
+ const high=Number(candleRange?.high);
+ const low=Number(candleRange?.low);
+ const hasRange=Number.isFinite(high)&&Number.isFinite(low);
+ const hits=state.positions.filter(p=>{
+  if(p.symbol!==symbol)return false;
+  if(p.side==="LONG"){
+   return hasRange ? low<=p.sl||high>=p.tp : current<=p.sl||current>=p.tp;
   }
-
-  const hits = state.positions.filter(p =>
-    p.symbol === symbol &&
-    (
-      p.side === "LONG"
-        ? price <= p.sl || price >= p.tp
-        : price >= p.sl || price <= p.tp
-    )
-  );
-
-  if(!hits.length) return;
-
-  hits.forEach(p => {
-    let reason;
-    let exitPrice;
-
-    if(p.side === "LONG"){
-      if(price <= p.sl){
-        reason = "STOP LOSS";
-        exitPrice = p.sl;
-      }else{
-        reason = "TAKE PROFIT";
-        exitPrice = p.tp;
-      }
-    }else{
-      if(price >= p.sl){
-        reason = "STOP LOSS";
-        exitPrice = p.sl;
-      }else{
-        reason = "TAKE PROFIT";
-        exitPrice = p.tp;
-      }
-    }
-
-    closeDemo(p.id, exitPrice, reason, false);
-  });
-
-  render();
+  return hasRange ? high>=p.sl||low<=p.tp : current>=p.sl||current<=p.tp;
+ });
+ if(!hits.length)return;
+ hits.forEach(p=>{
+  let reason,exitPrice;
+  if(p.side==="LONG"){
+   // If both levels were crossed in one candle, assume the adverse stop was hit first.
+   if(hasRange&&low<=p.sl||current<=p.sl){reason="STOP LOSS";exitPrice=p.sl;}
+   else if(hasRange&&high>=p.tp||current>=p.tp){reason="TAKE PROFIT";exitPrice=p.tp;}
+  }else{
+   if(hasRange&&high>=p.sl||current>=p.sl){reason="STOP LOSS";exitPrice=p.sl;}
+   else if(hasRange&&low<=p.tp||current<=p.tp){reason="TAKE PROFIT";exitPrice=p.tp;}
+  }
+  if(reason)closeDemo(p.id,exitPrice,reason,false);
+ });
+ render();
 }
-  
 function positionsTable(){
  if(!state.positions.length){
   return `<div class="empty">Открытых демо-позиций пока нет.</div>`;
