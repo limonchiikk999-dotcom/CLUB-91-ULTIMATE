@@ -496,28 +496,18 @@ function initChart(c){
  drawTradeLines();
 }
 function updateLiveCandle(k){
- if(!k||!candleSeries)return;
-
+ if(!k)return;
  const candle={
   time:Math.floor(Number(k.t)/1000),
-  open:Number(k.o),
-  high:Number(k.h),
-  low:Number(k.l),
-  close:Number(k.c)
+  open:Number(k.o),high:Number(k.h),low:Number(k.l),close:Number(k.c)
  };
-
- if(!Number.isFinite(candle.close)||!candle.time)return;
-
+ if(![candle.time,candle.open,candle.high,candle.low,candle.close].every(Number.isFinite)||!candle.time)return;
  const last=currentCandles.at(-1);
-
- if(last&&last.time===candle.time){
-  Object.assign(last,candle);
- }else{
-  currentCandles.push(candle);
-  if(currentCandles.length>500)currentCandles.shift();
- }
-
- candleSeries.update(candle);
+ if(last&&last.time===candle.time)Object.assign(last,candle);
+ else{currentCandles.push(candle);if(currentCandles.length>500)currentCandles.shift();}
+ // Live monitoring must not depend on Lightweight Charts being available.
+ if(candleSeries)candleSeries.update(candle);
+ else if(page==="terminal")drawFallbackChart(currentCandles);
  marketDataStale=false;
  marketDataMeta={source:"Binance WebSocket",fetchedAt:Date.now(),lastCandleTime:candle.time,lagMs:0,stale:false};
  setFeedStatus(marketDataMeta,true);
@@ -527,9 +517,8 @@ function updateLiveCandle(k){
  const priceBox=$("#chart-price");
  if(priceBox)priceBox.textContent=`${money(candle.close)} · LIVE · BINANCE WS`;
  updatePriceLine(candle.close);
- checkStops(candle.close);
+ checkStops(candle.close,state.symbol);
 }
-
 function scheduleReconnect(){
  if(reconnectTimer||page!=="terminal")return;
  reconnectTimer=setTimeout(()=>{
@@ -682,8 +671,14 @@ function openDemo(){
  if(!entry||!qty||qty<=0||!Number.isFinite(qty)){
   alert("Укажи корректный объём.");return;
  }
- if(slp<=0||tpp<=0){
-  alert("SL и TP должны быть больше нуля.");return;
+ if(!Number.isFinite(slp)||!Number.isFinite(tpp)||slp<0.1||slp>20||tpp<0.1||tpp>50){
+  alert("SL должен быть от 0,1% до 20%, TP — от 0,1% до 50%.");return;
+ }
+ const plannedRisk=entry*qty*(slp/100);
+ const maxRisk=state.balance*(Number(state.risk)||1)/100;
+ if(plannedRisk>maxRisk+1e-8){
+  alert(`Риск сделки ${money(plannedRisk)} превышает лимит ${money(maxRisk)} (${Number(state.risk)||1}% демо-баланса). Уменьши объём или расстояние до стопа.`);
+  return;
  }
 
  if(state.positions.some(p=>p.symbol===state.symbol)){
