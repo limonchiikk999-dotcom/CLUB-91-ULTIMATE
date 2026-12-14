@@ -622,11 +622,11 @@ async function loadChart(){
 }
 
 function bindChart(){
- $("[data-tf]").forEach(b=>{
+ $$("[data-tf]").forEach(b=>{
   b.onclick=()=>{
    state.interval=b.dataset.tf;
    save();
-   $("[data-tf]").forEach(x=>x.classList.toggle("active",x===b));
+   $$("[data-tf]").forEach(x=>x.classList.toggle("active",x===b));
    loadChart();
   };
  });
