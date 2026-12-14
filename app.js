@@ -881,11 +881,21 @@ function performanceMarkup(){
  const openRisk=state.positions.reduce((a,p)=>a+Math.abs(p.entry-p.sl)*p.qty,0);
 
  return head("performance","Статистика демо-результатов и контроль дисциплины.")+
- `<div class="grid stats">
- ${stat("NET P&L",money(net),"После оценочных комиссий",net>=0?"up":"down")}
- ${stat("WIN RATE",fmt(winRate,1)+"%","Доля прибыльных сделок")}
- ${stat("PROFIT FACTOR",pf===Infinity?"∞":fmt(pf,2),"Gross profit / gross loss")}
- ${stat("CLOSED TRADES",h.length,"Записано сделок")}
+ `<div class="performance-overview">
+  <div class="card accuracy-card">
+   <div><div class="card-title">TRADE ACCURACY</div><h3>Точность закрытых сделок</h3>
+   <p class="sub">Доля сделок с положительным чистым результатом после комиссий.</p></div>
+   <div class="accuracy-ring-wrap">
+    <div class="accuracy-ring" style="--accuracy:${h.length?winRate:0}%"><div class="accuracy-ring-core"><strong>${h.length?fmt(winRate,1)+"%":"—"}</strong><span>WIN RATE</span></div></div>
+    <div class="accuracy-count">${wins} прибыльных из ${h.length} закрытых</div>
+   </div>
+   <div class="accuracy-foot">${h.length?"Расчёт по фактической локальной демо-истории.":"Пока нет закрытых сделок. Процент появится после первых результатов."}</div>
+  </div>
+  <div class="grid stats performance-kpis">
+   ${stat("NET P&L",money(net),"После оценочных комиссий",net>=0?"up":"down")}
+   ${stat("PROFIT FACTOR",pf===Infinity?"∞":fmt(pf,2),"Gross profit / gross loss")}
+   ${stat("CLOSED TRADES",h.length,"Записано сделок")}
+  </div>
  </div>
  <div class="grid three">
  ${stat("WINS",wins,"Прибыльные","up")}
