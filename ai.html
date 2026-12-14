@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#09090b">
-<meta name="club91-build" content="ai-core-bootstrap-runtime-fix-20261214-1">
+<meta name="club91-build" content="ai-core-bootstrap-runtime-fix-20261214-2">
 <title>CLUB 91 — AI Core</title>
 <link rel="stylesheet" href="style.css?v=ai-core-bootstrap-runtime-fix-20261214-1">
 </head>
@@ -21,7 +21,7 @@
   if(!response.ok)throw new Error("HTTP "+response.status+" при загрузке "+url);
   const source=await response.text();
   if(!source.trim())throw new Error("Пустой файл: "+url);
-  (new Function(source+"\\n//# sourceURL="+url))();
+  (new Function(source+"\n//# sourceURL="+url))();
  }
  async function loadChartLibrary(){
   const urls=[
@@ -34,7 +34,7 @@
     const response=await fetch(url,{mode:"cors",cache:"no-store"});
     if(!response.ok)throw new Error("HTTP "+response.status);
     const source=await response.text();
-    (new Function(source+"\\n//# sourceURL="+url))();
+    (new Function(source+"\n//# sourceURL="+url))();
     if(window.LightweightCharts)return;
     throw new Error("Библиотека не создала LightweightCharts");
    }catch(error){last=error;}
