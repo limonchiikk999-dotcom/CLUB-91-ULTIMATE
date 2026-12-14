@@ -17,7 +17,7 @@
  const app=document.getElementById("app");
  function fail(error){app.innerHTML='<div style="margin:24px;padding:22px;border:1px solid #6d5730;border-radius:16px;background:#111;color:#e5d4ad;font:14px/1.6 sans-serif"><b>CLUB 91 · ОШИБКА ЗАГРУЗКИ</b><p>'+String(error&&error.message||error).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</p></div>';}
  async function runFile(url){const response=await fetch(url,{cache:"no-store"});if(!response.ok)throw new Error(url+" · HTTP "+response.status);const source=await response.text();if(!source.trim())throw new Error(url+" · пустой файл");(new Function(source))();}
- try{await runFile("market-data.js?v=ai-core-eval-loader-20261214-1");if(!window.CLUB91MarketData||typeof window.CLUB91MarketData.getCandles!=="function")throw new Error("Модуль рыночных данных не создал CLUB91MarketData");await runFile("app.js?v=ai-core-eval-loader-20261214-1");if(!document.querySelector("#price-chart"))throw new Error("AI Core не создал контейнер графика");}catch(error){fail(error);}
+ try{await runFile("market-data.js?v=ai-core-eval-loader-20261214-1");if(!window.CLUB91MarketData||typeof window.CLUB91MarketData.getCandles!=="function")throw new Error("Модуль рыночных данных не создал CLUB91MarketData");await runFile("app.js?v=analysis-handoff-20261214");if(!document.querySelector("#price-chart"))throw new Error("AI Core не создал контейнер графика");}catch(error){fail(error);}
 })();
 </script>
 </body>
