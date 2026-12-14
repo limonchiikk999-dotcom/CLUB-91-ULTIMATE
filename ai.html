@@ -4,9 +4,9 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#09090b">
-<meta name="club91-build" content="ai-core-live-fix-20261213-2">
+<meta name="club91-build" content="ai-core-bootstrap-runtime-fix-20261214-1">
 <title>CLUB 91 — AI Core</title>
-<link rel="stylesheet" href="style.css?v=ai-bootstrap-20261213-2">
+<link rel="stylesheet" href="style.css?v=ai-core-bootstrap-runtime-fix-20261214-1">
 </head>
 <body data-page="ai">
 <div id="app"><div style="padding:30px;color:#d6b56d;font:600 14px sans-serif">CLUB 91 · ИНИЦИАЛИЗАЦИЯ AI CORE…</div></div>
@@ -14,23 +14,39 @@
 (async function(){
  const app=document.getElementById("app");
  function showError(message){
-  app.innerHTML='<div style="margin:24px;padding:22px;border:1px solid #6d5730;border-radius:16px;background:#111;color:#e5d4ad;font:14px/1.6 sans-serif"><b>CLUB 91 · ОШИБКА ЗАГРУЗКИ</b><p>'+String(message).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</p><button onclick="location.reload()" style="padding:12px 18px;background:#d6b56d;border:0;border-radius:8px;font-weight:700">ПОВТОРИТЬ</button></div>';
+  app.innerHTML='<div style="margin:24px;padding:22px;border:1px solid #6d5730;border-radius:16px;background:#111;color:#e5d4ad;font:14px/1.6 sans-serif"><b>CLUB 91 · ОШИБКА ЗАГРУЗКИ</b><p>'+String(message).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</p></div>';
  }
- function loadScript(src){
-  return new Promise((resolve,reject)=>{
-   const s=document.createElement("script");s.src=src;s.onload=resolve;s.onerror=()=>reject(new Error("Не загрузился скрипт: "+src));document.body.appendChild(s);
-  });
+ async function loadSource(url){
+  const response=await fetch(url,{cache:"no-store"});
+  if(!response.ok)throw new Error("HTTP "+response.status+" при загрузке "+url);
+  const source=await response.text();
+  if(!source.trim())throw new Error("Пустой файл: "+url);
+  (new Function(source+"\\n//# sourceURL="+url))();
+ }
+ async function loadChartLibrary(){
+  const urls=[
+   "https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js",
+   "https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js"
+  ];
+  let last;
+  for(const url of urls){
+   try{
+    const response=await fetch(url,{mode:"cors",cache:"no-store"});
+    if(!response.ok)throw new Error("HTTP "+response.status);
+    const source=await response.text();
+    (new Function(source+"\\n//# sourceURL="+url))();
+    if(window.LightweightCharts)return;
+    throw new Error("Библиотека не создала LightweightCharts");
+   }catch(error){last=error;}
+  }
+  console.warn("Lightweight Charts unavailable; native canvas fallback will be used.",last);
  }
  try{
-  await loadScript("market-data.js?v=ai-bootstrap-20261213-2");
-  if(!window.CLUB91MarketData)throw new Error("Market data module did not initialize after script load");
-  try{
-   await loadScript("https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js");
-  }catch(e){
-   try{await loadScript("https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js");}catch(_){}
-  }
-  await loadScript("app.js?v=ai-bootstrap-20261213-1");
-  if(!document.querySelector("#price-chart"))throw new Error("AI Core interface did not render");
+  await loadSource("market-data.js?v=ai-core-bootstrap-runtime-fix-20261214-1");
+  if(!window.CLUB91MarketData?.getCandles)throw new Error("Модуль рыночных данных не запустился");
+  await loadChartLibrary();
+  await loadSource("app.js?v=ai-core-bootstrap-runtime-fix-20261214-1");
+  if(!document.querySelector("#price-chart"))throw new Error("Интерфейс AI Core не отрисовался");
  }catch(error){showError(error.message||error);}
 })();
 </script>
