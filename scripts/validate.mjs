@@ -88,4 +88,9 @@ for (const marker of ["let latestPrices={}", "marketDataStale=true;", "if(!marke
   assert.ok(app.includes(marker), `app.js missing safety guard for stale data or symbol-specific execution: ${marker}`);
 }
 
+
+for (const marker of ["const barStartedAt=Number(candleRange?.time)*1000", "const openedAt=Date.parse(p.opened||\"\")", "const rangeApplies=p=>"]) {
+  assert.ok(app.includes(marker), `app.js missing entry-time-aware stop handling: ${marker}`);
+}
+
 console.log("CLUB 91 validation passed: page wiring, core demo logic, research panel and no-live-order guard.");
