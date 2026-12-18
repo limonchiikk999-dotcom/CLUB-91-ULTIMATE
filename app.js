@@ -629,26 +629,7 @@ function bindChart(){
   const title=$("#chart-title");if(title)title.textContent=`${symbolName(state.symbol)} · ${state.interval}`;
   loadChart();
  };
-}function analysisCard(a){
- return `<div class="card"><div class="card-title">
- AI CORE · RULE-BASED MODEL <span class="tag warn">NOT LLM</span>
- </div><div class="signal-box">
- <div class="sub">ТЕКУЩАЯ ОЦЕНКА</div>
- <div class="signal-main ${a.direction.toLowerCase()}">${a.direction}</div>
- <div class="sub">Сила модели: ${a.score>0?"+":""}${a.score} · не вероятность успеха</div>
- </div><div class="grid three" style="margin-top:13px">
- ${stat("RSI 14",fmt(a.rsi,1),"Momentum")}
- ${stat("EMA 20",fmt(a.ema20,2),"Trend")}
- ${stat("ATR 14",fmt(a.atr,2),"Volatility")}
- </div><div class="panel-label">ПОЧЕМУ МОДЕЛЬ ВЫБРАЛА ЭТО</div>
- ${a.reasons.map(x=>`<div class="list-row"><span>${x}</span><span class="tag">DATA</span></div>`).join("")}
- <div class="notice" style="margin-top:12px">
- Учебная эвристика по историческим свечам. Не учитывает новости,
- стакан и все торговые издержки. Не является прогнозом.
- </div></div>`;
-}
-
-function renderAnalysisBits(){
+}function renderAnalysisBits(){
  if(!lastAnalysis)return;
  const box=$("#analysis-result");
  if(box)box.innerHTML=analysisCard(lastAnalysis);
