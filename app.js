@@ -188,7 +188,7 @@ function analyze(c,contextCandles=[],contextInterval="1h"){
  if(!Array.isArray(c)||c.length<70) throw Error("Недостаточно свечей для анализа");
 
  // Не используем незакрытую последнюю свечу: её значения ещё меняются.
- const tfMs={"1m":60000,"5m":300000,"15m":900000,"1h":3600000,"4h":14400000,"1d":86400000}[state.interval]||900000;
+ const tfMs={"1m":60000,"3m":180000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"2h":7200000,"4h":14400000,"6h":21600000,"12h":43200000,"1d":86400000,"3d":259200000,"1w":604800000,"1M":2592000000}[state.interval]||900000;
  let data=c.slice();
  const lastBar=data.at(-1);
  if(lastBar && Date.now() < lastBar.time*1000+tfMs-1500) data=data.slice(0,-1);
@@ -320,6 +320,7 @@ let currentCandles=[];
 let lastAnalysis=null;
 let chartResizeObserver=null;
 let liveSocket=null;
+let liveProvider="Binance";
 let reconnectTimer=null;
 let chartRequestId=0;
 let tradeLines={entry:null,sl:null,tp:null,price:null};
@@ -329,14 +330,13 @@ let marketDataMeta=null;
 let marketDataStale=true;
 
 function chartMarkup(){
+ const timeframes=["1m","3m","5m","15m","30m","1h","2h","4h","6h","12h","1d","3d","1w","1M"];
  return `<div class="card chart-card">
  <div class="chart-head"><div>
  <h3 id="chart-title">${symbolName(state.symbol)} · ${state.interval}</h3>
  <div class="chart-meta" id="chart-price">Загрузка котировок...</div>
  </div><div class="timeframes">
- ${["1m","5m","15m","1h","4h","1d"].map(t=>
- `<button class="chip ${t===state.interval?"active":""}" data-tf="${t}">${t}</button>`
- ).join("")}</div></div>
+ ${timeframes.map(t=>`<button class="chip ${t===state.interval?"active":""}" data-tf="${t}">${t}</button>`).join("")}</div></div>
  <div id="price-chart"></div></div>`;
 }
 
@@ -496,7 +496,7 @@ function initChart(c){
  }
  drawTradeLines();
 }
-function updateLiveCandle(k){
+function updateLiveCandle(k,source="Binance WebSocket"){
  if(!k)return;
  const candle={
   time:Math.floor(Number(k.t)/1000),
@@ -510,13 +510,13 @@ function updateLiveCandle(k){
  if(candleSeries)candleSeries.update(candle);
  else if(page==="terminal")drawFallbackChart(currentCandles);
  marketDataStale=false;
- marketDataMeta={source:"Binance WebSocket",fetchedAt:Date.now(),lastCandleTime:candle.time,lagMs:0,stale:false};
+ marketDataMeta={source,fetchedAt:Date.now(),lastCandleTime:candle.time,lagMs:0,stale:false};
  setFeedStatus(marketDataMeta,true);
  if(lastAnalysis)lastAnalysis.price=candle.close;
  else{try{lastAnalysis=analyze(currentCandles);renderAnalysisBits();}catch(e){}}
  const scanButton=$("#run-scan");if(scanButton)scanButton.disabled=false;
  const priceBox=$("#chart-price");
- if(priceBox)priceBox.textContent=`${money(candle.close)} · LIVE · BINANCE WS`;
+ if(priceBox)priceBox.textContent=`${money(candle.close)} · LIVE · ${source.toUpperCase()}`;
  updatePriceLine(candle.close);
  checkStops(candle.close,state.symbol,{high:candle.high,low:candle.low});
 }
@@ -532,34 +532,41 @@ function connectLiveFeed(){
  disconnectLiveFeed();
  if(page!=="terminal")return;
 
- const url=`wss://stream.binance.com:9443/ws/${state.symbol.toLowerCase()}@kline_${state.interval}`;
-
- try{
-  liveSocket=new WebSocket(url);
- }catch(e){
-  scheduleReconnect();
+ if(liveProvider==="OKX"){
+  const channels={"1m":"candle1m","3m":"candle3m","5m":"candle5m","15m":"candle15m","30m":"candle30m","1h":"candle1H","2h":"candle2H","4h":"candle4H","6h":"candle6H","12h":"candle12H","1d":"candle1D","3d":"candle3D","1w":"candle1W","1M":"candle1M"};
+  const channel=channels[state.interval];
+  const instrument=state.symbol.endsWith("USDT")?state.symbol.slice(0,-4)+"-USDT":null;
+  if(!channel||!instrument){liveProvider="Binance";scheduleReconnect();return;}
+  try{liveSocket=new WebSocket("wss://ws.okx.com:8443/ws/v5/public");}
+  catch(e){liveProvider="Binance";scheduleReconnect();return;}
+  liveSocket.onopen=()=>{
+   liveSocket.send(JSON.stringify({op:"subscribe",args:[{channel,instId:instrument}]}));
+   const box=$("#chart-price");if(box)box.textContent+=" · OKX LIVE CONNECTING";
+  };
+  liveSocket.onmessage=event=>{
+   try{
+    const message=JSON.parse(event.data),row=message.data?.[0];
+    if(row&&message.arg?.channel?.startsWith("candle")){
+     updateLiveCandle({t:row[0],o:row[1],h:row[2],l:row[3],c:row[4]},"OKX WebSocket");
+    }
+   }catch(e){}
+  };
+  liveSocket.onerror=()=>{try{liveSocket?.close();}catch(e){}};
+  liveSocket.onclose=()=>{if(page==="terminal"){liveProvider="Binance";scheduleReconnect();}};
   return;
  }
 
+ const url=`wss://stream.binance.com:9443/ws/${state.symbol.toLowerCase()}@kline_${state.interval}`;
+ try{liveSocket=new WebSocket(url);}
+ catch(e){liveProvider="OKX";scheduleReconnect();return;}
  liveSocket.onopen=()=>{
-  const box=$("#chart-price");
-  if(box)box.textContent+=" · LIVE CONNECTED";
+  const box=$("#chart-price");if(box)box.textContent+=" · BINANCE LIVE CONNECTED";
  };
-
  liveSocket.onmessage=event=>{
-  try{
-   const data=JSON.parse(event.data);
-   if(data.k)updateLiveCandle(data.k);
-  }catch(e){}
+  try{const data=JSON.parse(event.data);if(data.k)updateLiveCandle(data.k,"Binance WebSocket");}catch(e){}
  };
-
- liveSocket.onerror=()=>{
-  try{liveSocket?.close();}catch(e){}
- };
-
- liveSocket.onclose=()=>{
-  if(page==="terminal")scheduleReconnect();
- };
+ liveSocket.onerror=()=>{try{liveSocket?.close();}catch(e){}};
+ liveSocket.onclose=()=>{if(page==="terminal"){liveProvider="OKX";scheduleReconnect();}};
 }
 
 async function loadChart(){
@@ -567,7 +574,7 @@ async function loadChart(){
  disconnectLiveFeed();
 
  try{
-  const contextInterval={"1m":"5m","5m":"15m","15m":"1h","1h":"4h","4h":"1d","1d":"1w"}[state.interval]||"1h";
+  const contextInterval={"1m":"5m","3m":"15m","5m":"15m","15m":"1h","30m":"4h","1h":"4h","2h":"1d","4h":"1d","6h":"1d","12h":"1d","1d":"1w","3d":"1w","1w":"1M","1M":"1M"}[state.interval]||"1h";
   const [candles,contextCandles]=await Promise.all([
    fetchKlines(state.symbol,state.interval,250),
    fetchKlines(state.symbol,contextInterval,180).catch(()=>[])
@@ -611,24 +618,41 @@ async function loadChart(){
  }
 }
 
+function normalizeSymbol(raw){
+ const value=String(raw||"").toUpperCase().replace(/[\s/_-]/g,"");
+ return /^[A-Z0-9]{2,12}USDT$/.test(value)?value:null;
+}
+function setActiveSymbol(raw){
+ const symbol=normalizeSymbol(raw);
+ if(!symbol){alert("Укажи торговую пару в формате BTCUSDT или BTC/USDT. Поддерживаются пары с котировкой USDT.");return false;}
+ state.symbol=symbol;save();
+ ["#trade-symbol","#ai-symbol","#bt-symbol"].forEach(selector=>{
+  const select=$(selector);if(!select)return;
+  let option=[...select.options].find(item=>item.value===symbol||item.textContent.trim()===symbol);
+  if(!option){option=document.createElement("option");option.value=symbol;option.textContent=symbol.replace("USDT"," / USDT");select.appendChild(option);}
+  select.value=symbol;
+ });
+ const title=$("#chart-title");if(title)title.textContent=`${symbolName(symbol)} · ${state.interval}`;
+ loadChart();return true;
+}
+function bindSymbolInput(inputSelector,buttonSelector){
+ const input=$(inputSelector),button=$(buttonSelector);
+ const apply=()=>{if(input&&setActiveSymbol(input.value))input.value="";};
+ button?.addEventListener("click",apply);
+ input?.addEventListener("keydown",event=>{if(event.key==="Enter"){event.preventDefault();apply();}});
+}
 function bindChart(){
- $$("[data-tf]").forEach(b=>{
+ $("[data-tf]").forEach(b=>{
   b.onclick=()=>{
    state.interval=b.dataset.tf;
    save();
-   $$("[data-tf]").forEach(x=>x.classList.toggle("active",x===b));
+   $("[data-tf]").forEach(x=>x.classList.toggle("active",x===b));
    loadChart();
   };
  });
  const symbolPicker=$("#ai-symbol");
- if(symbolPicker)symbolPicker.onchange=()=>{
-  const allowed=["BTCUSDT","ETHUSDT","BNBUSDT","SOLUSDT"];
-  if(!allowed.includes(symbolPicker.value))return;
-  state.symbol=symbolPicker.value;
-  save();
-  const title=$("#chart-title");if(title)title.textContent=`${symbolName(state.symbol)} · ${state.interval}`;
-  loadChart();
- };
+ if(symbolPicker)symbolPicker.onchange=()=>setActiveSymbol(symbolPicker.value);
+ bindSymbolInput("#ai-symbol-custom","#apply-ai-symbol");
 }function renderAnalysisBits(){
  if(!lastAnalysis)return;
  const box=$("#analysis-result");
@@ -979,7 +1003,8 @@ function render(){
   <div class="card"><div class="card-title">DEMO ORDER TICKET</div>
   <div class="form-grid" style="margin-top:15px">
   <div class="field full"><label>ИНСТРУМЕНТ</label>
-  <select id="trade-symbol">${["BTCUSDT","ETHUSDT","BNBUSDT","SOLUSDT"].map(s=>`<option ${s===state.symbol?"selected":""}>${s}</option>`).join("")}</select></div>
+  <select id="trade-symbol">${["BTCUSDT","ETHUSDT","BNBUSDT","SOLUSDT"].map(s=>`<option value="${s}" ${s===state.symbol?"selected":""}>${s}</option>`).join("")}</select></div>
+  <div class="field full"><label>ДРУГАЯ ПАРА · USDT</label><div class="symbol-entry"><input id="trade-symbol-custom" type="text" inputmode="text" autocapitalize="characters" placeholder="Например, XRPUSDT"><button type="button" class="btn secondary" id="apply-trade-symbol">ПРИМЕНИТЬ</button></div></div>
   <div class="field"><label>НАПРАВЛЕНИЕ</label>
   <div class="royal-select" id="trade-side-picker">
    <select id="trade-side" class="royal-select-native" aria-hidden="true" tabindex="-1"><option>LONG</option><option>SHORT</option></select>
@@ -1004,7 +1029,7 @@ function render(){
   html=head(page,"Сначала изучи график. Затем запусти глубокую проверку свежих рыночных данных.")+
   `<div class="ai-entry-screen" id="ai-entry-screen">
    <div class="ai-chart-intro"><span class="ai-kicker">CLUB 91 · LIVE MARKET VIEW</span><h2>Рыночная картина</h2><p>Выбери инструмент и таймфрейм. Каждый запуск получает новые свечи и выполняет анализ заново.</p></div>
-   <div class="ai-market-picker"><label for="ai-symbol">ИНСТРУМЕНТ</label><select id="ai-symbol">${["BTCUSDT","ETHUSDT","BNBUSDT","SOLUSDT"].map(s=>`<option value="${s}" ${s===state.symbol?"selected":""}>${s.replace("USDT"," / USDT")}</option>`).join("")}</select></div>
+   <div class="ai-market-picker"><label for="ai-symbol">ИНСТРУМЕНТ</label><select id="ai-symbol">${["BTCUSDT","ETHUSDT","BNBUSDT","SOLUSDT"].map(s=>`<option value="${s}" ${s===state.symbol?"selected":""}>${s.replace("USDT"," / USDT")}</option>`).join("")}</select><div class="symbol-entry"><input id="ai-symbol-custom" type="text" inputmode="text" autocapitalize="characters" placeholder="Любая пара, например XRPUSDT"><button type="button" class="btn secondary" id="apply-ai-symbol">ПРИМЕНИТЬ</button></div></div>
    ${chartMarkup()}
    <div class="card scan-card ai-launch-card" id="ai-launch-card">
     <div class="eyebrow">♛ CLUB 91 / AI CORE</div>
@@ -1071,7 +1096,7 @@ function render(){
   `<div class="notice">Упрощённая модель. Комиссии и проскальзывание не моделируются полностью. Результат не предсказывает будущую доходность.</div>
   <div class="card"><div class="form-grid">
   <div class="field"><label>ИНСТРУМЕНТ</label>
-  <select id="bt-symbol">${["BTCUSDT","ETHUSDT","SOLUSDT"].map(s=>`<option>${s}</option>`).join("")}</select></div>
+  <select id="bt-symbol">${["BTCUSDT","ETHUSDT","SOLUSDT"].map(s=>`<option value="${s}">${s}</option>`).join("")}</select><input id="bt-symbol-custom" type="text" inputmode="text" autocapitalize="characters" placeholder="Или введи пару, например XRPUSDT"></div>
   <div class="field"><label>ТАЙМФРЕЙМ</label>
   <select id="bt-tf">${["15m","1h","4h","1d"].map(s=>`<option>${s}</option>`).join("")}</select></div>
   <div class="field full"><button class="btn" id="run-backtest">Запустить тест</button></div>
@@ -1165,6 +1190,9 @@ function bindTerminal(){
  }else if(bridge){
   bridge.innerHTML='<div class="notice">Нет сохранённого анализа для '+symbolName(state.symbol)+'. Сначала выполни AI Analysis.</div>';
  }
+ const symbolSelect=$("#trade-symbol");
+ if(symbolSelect)symbolSelect.onchange=()=>setActiveSymbol(symbolSelect.value);
+ bindSymbolInput("#trade-symbol-custom","#apply-trade-symbol");
  const picker=$("#trade-side-picker"),native=$("#trade-side");
  const trigger=$("#trade-side-trigger"),menu=$("#trade-side-menu"),value=$("#trade-side-value");
  const closeMenu=()=>{
@@ -1255,10 +1283,11 @@ async function loadMarkets(){
 }
 
 async function runBacktest(){
- const sym=$("#bt-symbol")?.value||"BTCUSDT",tf=$("#bt-tf")?.value||"15m",box=$("#bt-result");
+ const sym=normalizeSymbol($("#bt-symbol-custom")?.value||$("#bt-symbol")?.value||"BTCUSDT"),tf=$("#bt-tf")?.value||"15m",box=$("#bt-result");
  if(!box)return;
  box.className="empty";box.textContent="Загружаем исторические свечи...";
  try{
+  if(!sym)throw Error("Укажи корректную USDT-пару, например BTCUSDT.");
   const fetched=await fetchKlines(sym,tf,300),c=fetched.slice(0,-1);
   if(c.length<60)throw Error("Недостаточно закрытых исторических свечей");
   const cl=c.map(x=>x.close),fast=ema(cl,20),slow=ema(cl,50);
@@ -1438,7 +1467,7 @@ function bindScan(){
   try{
    stage.textContent="ПОДКЛЮЧЕНИЕ К РЫНКУ";
    detail.textContent="Получаем новые свечи и контекст старшего таймфрейма…";
-   const contextInterval={"1m":"5m","5m":"15m","15m":"1h","1h":"4h","4h":"1d","1d":"1w"}[state.interval]||"1h";
+   const contextInterval={"1m":"5m","3m":"15m","5m":"15m","15m":"1h","30m":"4h","1h":"4h","2h":"1d","4h":"1d","6h":"1d","12h":"1d","1d":"1w","3d":"1w","1w":"1M","1M":"1M"}[state.interval]||"1h";
    const [fresh,context,orderBook]=await Promise.all([
     fetchKlines(state.symbol,state.interval,250),
     fetchKlines(state.symbol,contextInterval,180).catch(()=>[]),
