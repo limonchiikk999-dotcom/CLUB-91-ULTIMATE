@@ -1328,12 +1328,12 @@ function metricRings(a){
  const trend=find("Тренд EMA"),rsiFactor=find("RSI / импульс"),macd=find("MACD");
  const structure=find("Структура цены"),volume=find("Объём"),volatility=find("Волатильность");
  const htf=find("Старший таймфрейм"),book=a.orderBook&&!a.orderBook.stale?a.orderBook:null;
- const momentumPoints=(best(rsiFactor)??0)+(best(macd)??0);
+ const momentumPoints=rsiFactor&&macd?Math.max((Number(rsiFactor.long)||0)+(Number(macd.long)||0),(Number(rsiFactor.short)||0)+(Number(macd.short)||0)):null;
  const rr=a.entry&&a.sl&&a.tp?Math.abs(a.tp-a.entry)/Math.abs(a.entry-a.sl):null;
  const imbalance=book?Number(book.imbalance):null;
  const rings=[
   {name:"TREND",label:"Сила тренда",value:trend?best(trend)+"/20":"НЕТ ДАННЫХ",progress:pct(best(trend),20),detail:trend?trend.detail+" · LONG "+trend.long+"/20 · SHORT "+trend.short+"/20":"Фактор тренда не рассчитан."},
-  {name:"MOMENTUM",label:"Импульс",value:rsiFactor&&macd?momentumPoints+"/30":"НЕТ ДАННЫХ",progress:pct(rsiFactor&&macd?momentumPoints:null,30),detail:"RSI: "+(rsiFactor?Math.max(rsiFactor.long,rsiFactor.short)+"/15":"нет данных")+" · MACD: "+(macd?Math.max(macd.long,macd.short)+"/15":"нет данных")+". Совокупный вклад двух факторов."},
+  {name:"MOMENTUM",label:"Импульс",value:rsiFactor&&macd?momentumPoints+"/30":"НЕТ ДАННЫХ",progress:pct(momentumPoints,30),detail:"RSI: "+(rsiFactor?Math.max(rsiFactor.long,rsiFactor.short)+"/15":"нет данных")+" · MACD: "+(macd?Math.max(macd.long,macd.short)+"/15":"нет данных")+". Совокупный вклад двух факторов."},
   {name:"STRUCTURE",label:"Структура рынка",value:structure?best(structure)+"/15":"НЕТ ДАННЫХ",progress:pct(best(structure),15),detail:structure?structure.detail:"Структура цены не рассчитана."},
   {name:"VOLUME",label:"Давление объёма",value:volume?best(volume)+"/10":"НЕТ ДАННЫХ",progress:pct(best(volume),10),detail:volume?volume.detail:"Объёмный фактор не рассчитан."},
   {name:"VOLATILITY",label:"Условия волатильности",value:volatility?fmt(a.atrPct,2)+"% ATR":"НЕТ ДАННЫХ",progress:pct(best(volatility),10),detail:volatility?volatility.detail+" · ATR относительно цены: "+fmt(a.atrPct,3)+"%.":"ATR недоступен."},
