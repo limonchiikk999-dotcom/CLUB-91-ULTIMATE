@@ -70,4 +70,5 @@ const aiSource = read("app.js");
 for (const marker of ["function metricRings(a)", "TREND", "MOMENTUM", "STRUCTURE", "VOLUME", "VOLATILITY", "MTF", "LIQUIDITY", "RISK", "CONFLUENCE", "getOrderBook(state.symbol,20)"]) {
   assert.ok(aiSource.includes(marker), `app.js missing measurable analytics ring behavior: ${marker}`);
 }
-\nconsole.log("CLUB 91 validation passed: page wiring, core demo logic, research panel and no-live-order guard.");
+
+console.log("CLUB 91 validation passed: page wiring, core demo logic, research panel and no-live-order guard.");
