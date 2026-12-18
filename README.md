@@ -97,7 +97,7 @@ All progress and demo history remain local to the current browser. No real-money
 
 ## Shared Market Data Infrastructure
 - `market-data.js` is the shared browser-side adapter used by the terminal, markets, AI, signals, backtest and Market Intelligence pages.
-- Public spot OHLCV providers: Binance, OKX, KuCoin, Gate, Coinbase and Kraken, with per-provider symbol/timeframe coverage and ordered fallback.
+- Public spot OHLCV providers: Binance, OKX, KuCoin and Gate, with per-provider symbol/timeframe coverage and ordered fallback.
 - The terminal accepts custom USDT-quoted pairs and exposes 1m through monthly chart intervals where the selected provider supports them.
 - Terminal live candles use Binance WebSocket with automatic OKX WebSocket failover for supported USDT pairs.
 - Requests use timeouts, one bounded retry for transient failures, per-origin pacing and in-flight request deduplication.
