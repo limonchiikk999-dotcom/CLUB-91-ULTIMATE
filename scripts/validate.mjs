@@ -38,6 +38,11 @@ for (const marker of ["async function kucoinCandles(", "async function gateCandl
 }
 
 const app = read("app.js");
+
+for (const marker of ["async function pollRestCandle()", "startSameSourcePolling()", "marketDataSource=marketDataMeta?.source||null", "fetchKlines(state.symbol,state.interval,250,marketDataSource,true)", "source.includes(\"WebSocket\")"]) {
+  assert.ok(app.includes(marker), `app.js missing same-source live feed handling: ${marker}`);
+}
+
 for (const marker of [
   "function createDefaultState()",
   "function render()",
