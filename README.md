@@ -90,7 +90,7 @@ All progress and demo history remain local to the current browser. No real-money
 
 ## Quality checks
 - GitHub Actions workflow: `.github/workflows/club91-quality.yml`.
-- Checks JavaScript syntax for `app.js` and `intelligence.js`.
+- Checks JavaScript syntax for `app.js`, `market-data.js` and `intelligence.js`.
 - Runs `scripts/validate.mjs` to verify page wiring, key demo functions, research-panel selectors and the absence of real exchange order endpoints.
 - The latest recorded quality run passed: 49129464527.
 
