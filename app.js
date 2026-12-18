@@ -1318,7 +1318,33 @@ async function runBacktest(){
 }
 function bindBacktest(){
  $("#run-backtest")?.addEventListener("click",runBacktest);
-}// Итоговая карточка анализа: балл отражает согласованность факторов, не вероятность прибыли.
+}// Девять аналитических колец. Каждое значение строится из измеренного фактора
+// или явно помечается как недоступное: декоративных процентов здесь нет.
+function metricRings(a){
+ const factors=a.factors||[];
+ const find=name=>factors.find(f=>f.name===name)||null;
+ const best=f=>f?Math.max(Number(f.long)||0,Number(f.short)||0):null;
+ const pct=(value,max)=>value===null?0:Math.max(0,Math.min(100,Math.round(value/max*100)));
+ const trend=find("Тренд EMA"),rsiFactor=find("RSI / импульс"),macd=find("MACD");
+ const structure=find("Структура цены"),volume=find("Объём"),volatility=find("Волатильность");
+ const htf=find("Старший таймфрейм"),book=a.orderBook&&!a.orderBook.stale?a.orderBook:null;
+ const momentumPoints=(best(rsiFactor)??0)+(best(macd)??0);
+ const rr=a.entry&&a.sl&&a.tp?Math.abs(a.tp-a.entry)/Math.abs(a.entry-a.sl):null;
+ const imbalance=book?Number(book.imbalance):null;
+ const rings=[
+  {name:"TREND",label:"Сила тренда",value:trend?best(trend)+"/20":"НЕТ ДАННЫХ",progress:pct(best(trend),20),detail:trend?trend.detail+" · LONG "+trend.long+"/20 · SHORT "+trend.short+"/20":"Фактор тренда не рассчитан."},
+  {name:"MOMENTUM",label:"Импульс",value:rsiFactor&&macd?momentumPoints+"/30":"НЕТ ДАННЫХ",progress:pct(rsiFactor&&macd?momentumPoints:null,30),detail:"RSI: "+(rsiFactor?Math.max(rsiFactor.long,rsiFactor.short)+"/15":"нет данных")+" · MACD: "+(macd?Math.max(macd.long,macd.short)+"/15":"нет данных")+". Совокупный вклад двух факторов."},
+  {name:"STRUCTURE",label:"Структура рынка",value:structure?best(structure)+"/15":"НЕТ ДАННЫХ",progress:pct(best(structure),15),detail:structure?structure.detail:"Структура цены не рассчитана."},
+  {name:"VOLUME",label:"Давление объёма",value:volume?best(volume)+"/10":"НЕТ ДАННЫХ",progress:pct(best(volume),10),detail:volume?volume.detail:"Объёмный фактор не рассчитан."},
+  {name:"VOLATILITY",label:"Условия волатильности",value:volatility?fmt(a.atrPct,2)+"% ATR":"НЕТ ДАННЫХ",progress:pct(best(volatility),10),detail:volatility?volatility.detail+" · ATR относительно цены: "+fmt(a.atrPct,3)+"%.":"ATR недоступен."},
+  {name:"MTF",label:"Старший таймфрейм",value:htf?best(htf)+"/15":"НЕТ ДАННЫХ",progress:pct(best(htf),15),detail:htf?htf.detail+" · LONG "+htf.long+"/15 · SHORT "+htf.short+"/15":"Подтверждение старшего таймфрейма не получено. Значение не подменяется."},
+  {name:"LIQUIDITY",label:"Ликвидность · стакан",value:book?(imbalance>0?"+":"")+fmt(imbalance,1)+"%":"НЕТ ДАННЫХ",progress:book?Math.min(100,Math.round(Math.abs(imbalance)*2)):0,detail:book?"Дисбаланс глубины BID/ASK: "+fmt(imbalance,2)+"%. Спред: "+fmt(book.spreadBps,2)+" bps. "+book.source+" snapshot от "+new Date(book.fetchedAt).toLocaleTimeString("ru-RU")+". Это снимок стакана, не поток исполненных сделок.":a.orderBook?"Снимок стакана устарел. Обнови анализ.":"Стакан не подключён к этому запуску анализа."},
+  {name:"RISK",label:"Риск / доходность",value:rr!==null&&Number.isFinite(rr)?fmt(rr,1)+"R":"Н/Д",progress:rr!==null&&Number.isFinite(rr)?Math.min(100,Math.round(rr/3*100)):0,detail:rr!==null&&Number.isFinite(rr)?"Расчётное отношение расстояния до цели к расстоянию до стопа. Шкала кольца ограничена 3R. Это геометрия сценария, не вероятность результата.":"Для WAIT сценария уровни не формируются."},
+  {name:"CONFLUENCE",label:"Согласованность факторов",value:Math.round(a.score||0)+"/100",progress:pct(a.score||0,100),detail:"Сводный балл согласованности технических факторов. Не является вероятностью прибыли или точностью модели."}
+ ];
+ return '<div class="metric-rings-grid">'+rings.map(r=>'<details class="metric-ring-card '+(r.value==="НЕТ ДАННЫХ"?"is-unavailable":"")+'"><summary><span class="metric-ring" style="--ring-progress:'+r.progress+'%"><span class="metric-ring-core"><b>'+r.value+'</b><small>'+r.name+'</small></span></span><span class="metric-ring-label">'+r.label+'</span><span class="metric-ring-hint">ОТКРЫТЬ ДЕТАЛИ</span></summary><div class="metric-ring-detail">'+r.detail+'</div></details>').join("")+'</div>';
+}
+// Итоговая карточка анализа: балл отражает согласованность факторов, не вероятность прибыли.
 function analysisCard(a){
  const score=a.confidence??a.score??0,grade=a.direction==="LONG"?"СЦЕНАРИЙ LONG":a.direction==="SHORT"?"СЦЕНАРИЙ SHORT":"ОЖИДАНИЕ · НЕ ВХОДИТЬ";
  const leader=a.longScore>a.shortScore?"LONG":a.shortScore>a.longScore?"SHORT":"НЕТ",gap=Math.abs((a.longScore||0)-(a.shortScore||0));
@@ -1330,6 +1356,7 @@ function analysisCard(a){
  return `
  <div class="card ai-result-card"><div class="card-title">CLUB 91 · MULTI-FACTOR ANALYSIS <span class="tag warn">RULE-BASED</span></div>
  <div class="signal-box"><div class="sub">РЫНОЧНЫЙ СЦЕНАРИЙ</div><div class="signal-main ${a.direction.toLowerCase()}">${grade}</div><div class="ai-score-line"><strong>${score}/100</strong><span>Согласованность факторов</span></div><p class="sub" style="margin:10px 0 0">${verdict}</p></div>
+ <div class="metric-rings-section"><div class="panel-label">LIVE ANALYTICS · 9 ИЗМЕРЯЕМЫХ ПОКАЗАТЕЛЕЙ</div><p class="sub">Нажми на кольцо, чтобы открыть расчёт и источник. Недоступные данные отмечены отдельно.</p>${metricRings(a)}</div>
  <div class="grid three">${stat("RSI 14",fmt(a.rsi,1),"Momentum")}${stat("EMA 20",fmt(a.ema20,2),"Trend")}${stat("ATR 14",fmt(a.atr,2),fmt(a.atrPct,2)+"% от цены")}</div>
  <div class="panel-label">СРАВНЕНИЕ ФАКТОРОВ · LONG / SHORT</div>${rows}
  <div class="panel-label">НАБЛЮДЕНИЯ МОДЕЛИ</div><p class="sub">Факторы могут противоречить друг другу. Приведённые заметки показывают отдельные сигналы, а не единую направленную рекомендацию.</p>
@@ -1431,9 +1458,12 @@ function bindScan(){
    stage.textContent="ПОДКЛЮЧЕНИЕ К РЫНКУ";
    detail.textContent="Получаем новые свечи и контекст старшего таймфрейма…";
    const contextInterval={"1m":"5m","5m":"15m","15m":"1h","1h":"4h","4h":"1d","1d":"1w"}[state.interval]||"1h";
-   const [fresh,context]=await Promise.all([
+   const [fresh,context,orderBook]=await Promise.all([
     fetchKlines(state.symbol,state.interval,250),
-    fetchKlines(state.symbol,contextInterval,180).catch(()=>[])
+    fetchKlines(state.symbol,contextInterval,180).catch(()=>[]),
+    window.CLUB91MarketData?.getOrderBook
+      ? window.CLUB91MarketData.getOrderBook(state.symbol,20).catch(()=>null)
+      : Promise.resolve(null)
    ]);
    meta=fresh.meta||null;
    marketDataMeta=meta;marketDataStale=Boolean(meta?.stale);setFeedStatus(meta);
@@ -1442,6 +1472,7 @@ function bindScan(){
    detail.textContent="Проверяем EMA, RSI, MACD, структуру, объём, ATR и старший таймфрейм…";
    await animateAiRing(ring,percent,18,900);
    analysis=analyze(fresh,context,contextInterval);
+   analysis.orderBook=orderBook||null;
    currentCandles=fresh;lastAnalysis=analysis;
    if(candleSeries)candleSeries.setData(fresh.map(x=>({time:x.time,open:x.open,high:x.high,low:x.low,close:x.close})));
    const priceBox=$("#chart-price");
