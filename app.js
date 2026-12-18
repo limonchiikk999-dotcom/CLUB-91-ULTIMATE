@@ -128,14 +128,14 @@ function stat(label,value,sub="",cls=""){
  <div class="sub">${sub}</div></div>`;
 }
 
-async function fetchKlines(sym=state.symbol,interval=state.interval,limit=250){
+async function fetchKlines(sym=state.symbol,interval=state.interval,limit=250,preferredSource=null,strictPreferred=false){
  if(!window.CLUB91MarketData?.getCandles)throw Error("Модуль рыночных данных не загружен. Обнови страницу.");
- return window.CLUB91MarketData.getCandles(sym,interval,limit);
+ return window.CLUB91MarketData.getCandles(sym,interval,limit,preferredSource,strictPreferred);
 }
 
 function setFeedStatus(meta=null,live=false){
  const pill=$("#market-feed-status");if(!pill)return;
- if(live){pill.textContent="BINANCE WS · LIVE";pill.className="feed-status good";pill.title="Потоковая котировка Binance WebSocket";return;}
+ if(live){pill.textContent=(meta?.source||"LIVE FEED").toUpperCase()+" · LIVE";pill.className="feed-status good";pill.title="Потоковая котировка из "+(meta?.source||"источника")+".";return;}
  if(!meta){pill.textContent="FEED UNKNOWN";pill.className="feed-status warn";return;}
  const age=Math.max(0,Math.round((Date.now()-meta.fetchedAt)/1000)),stale=Boolean(meta.stale);
  pill.textContent=stale?"DATA STALE":meta.source.toUpperCase()+" · "+age+"s";
@@ -326,6 +326,9 @@ let lastAnalysis=null;
 let chartResizeObserver=null;
 let liveSocket=null;
 let liveProvider="Binance";
+let liveFailureCount=0;
+let restPollTimer=null;
+let marketDataSource=null;
 let reconnectTimer=null;
 let chartRequestId=0;
 let tradeLines={entry:null,sl:null,tp:null,price:null};
@@ -350,6 +353,7 @@ function disconnectLiveFeed(){
   clearTimeout(reconnectTimer);
   reconnectTimer=null;
  }
+ if(restPollTimer){clearInterval(restPollTimer);restPollTimer=null;}
  if(liveSocket){
   liveSocket.onopen=null;
   liveSocket.onmessage=null;
@@ -517,7 +521,7 @@ function updateLiveCandle(k,source="Binance WebSocket"){
  else if(page==="terminal")drawFallbackChart(currentCandles);
  marketDataStale=false;
  marketDataMeta={source,fetchedAt:Date.now(),lastCandleTime:candle.time,lagMs:0,stale:false};
- setFeedStatus(marketDataMeta,true);
+ setFeedStatus(marketDataMeta,source.includes("WebSocket"));
  if(lastAnalysis)lastAnalysis.price=candle.close;
  else{try{lastAnalysis=analyze(currentCandles);renderAnalysisBits();}catch(e){}}
  const scanButton=$("#run-scan");if(scanButton)scanButton.disabled=false;
@@ -534,51 +538,61 @@ function scheduleReconnect(){
  },3000);
 }
 
+async function pollRestCandle(){
+ const symbol=state.symbol,interval=state.interval,source=marketDataSource;
+ if(page!=="terminal"||!source)return;
+ try{
+  const rows=await fetchKlines(symbol,interval,3,source,true);
+  if(symbol!==state.symbol||interval!==state.interval||source!==marketDataSource)return;
+  const candle=rows.at(-1);if(!candle)return;
+  updateLiveCandle({t:candle.time*1000,o:candle.open,h:candle.high,l:candle.low,c:candle.close,v:candle.volume},source+" REST Poll");
+ }catch(error){
+  const tfMs={"1m":60000,"3m":180000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"2h":7200000,"4h":14400000,"6h":21600000,"12h":43200000,"1d":86400000,"3d":259200000,"1w":604800000,"1M":2592000000}[interval]||900000;
+  if(marketDataMeta&&Date.now()-marketDataMeta.fetchedAt>tfMs*2.5){marketDataStale=true;marketDataMeta={...marketDataMeta,stale:true};setFeedStatus(marketDataMeta);const scan=$("#run-scan");if(scan)scan.disabled=true;}
+ }
+}
+function startSameSourcePolling(){
+ if(restPollTimer)clearInterval(restPollTimer);
+ pollRestCandle();restPollTimer=setInterval(pollRestCandle,5000);
+ const box=$("#chart-price");if(box)box.textContent+=" · SAME-SOURCE REST POLL · 5s";
+}
 function connectLiveFeed(){
  disconnectLiveFeed();
- if(page!=="terminal")return;
-
+ if(page!=="terminal"||!marketDataSource)return;
+ liveProvider=marketDataSource==="OKX"?"OKX":marketDataSource==="Binance"?"Binance":"REST";
+ if(liveProvider==="REST"){startSameSourcePolling();return;}
  if(liveProvider==="OKX"){
   const channels={"1m":"candle1m","3m":"candle3m","5m":"candle5m","15m":"candle15m","30m":"candle30m","1h":"candle1H","2h":"candle2H","4h":"candle4H","6h":"candle6H","12h":"candle12H","1d":"candle1D","3d":"candle3D","1w":"candle1W","1M":"candle1M"};
-  const channel=channels[state.interval];
-  const instrument=state.symbol.endsWith("USDT")?state.symbol.slice(0,-4)+"-USDT":null;
-  if(!channel||!instrument){liveProvider="Binance";scheduleReconnect();return;}
+  const channel=channels[state.interval],instrument=state.symbol.endsWith("USDT")?state.symbol.slice(0,-4)+"-USDT":null;
+  if(!channel||!instrument){startSameSourcePolling();return;}
   try{liveSocket=new WebSocket("wss://ws.okx.com:8443/ws/v5/public");}
-  catch(e){liveProvider="Binance";scheduleReconnect();return;}
+  catch(e){startSameSourcePolling();return;}
   liveSocket.onopen=()=>{
+   liveFailureCount=0;
    liveSocket.send(JSON.stringify({op:"subscribe",args:[{channel,instId:instrument}]}));
    const box=$("#chart-price");if(box)box.textContent+=" · OKX LIVE CONNECTING";
   };
   liveSocket.onmessage=event=>{
-   try{
-    const message=JSON.parse(event.data),row=message.data?.[0];
-    if(row&&message.arg?.channel?.startsWith("candle")){
-     updateLiveCandle({t:row[0],o:row[1],h:row[2],l:row[3],c:row[4]},"OKX WebSocket");
-    }
-   }catch(e){}
+   try{const message=JSON.parse(event.data),row=message.data?.[0];if(row&&message.arg?.channel?.startsWith("candle"))updateLiveCandle({t:row[0],o:row[1],h:row[2],l:row[3],c:row[4]},"OKX WebSocket");}catch(e){}
   };
   liveSocket.onerror=()=>{try{liveSocket?.close();}catch(e){}};
-  liveSocket.onclose=()=>{if(page==="terminal"){liveProvider="Binance";scheduleReconnect();}};
+  liveSocket.onclose=()=>{if(page==="terminal"){liveFailureCount++;if(liveFailureCount>=2)startSameSourcePolling();else scheduleReconnect();}};
   return;
  }
-
  const url=`wss://stream.binance.com:9443/ws/${state.symbol.toLowerCase()}@kline_${state.interval}`;
  try{liveSocket=new WebSocket(url);}
- catch(e){liveProvider="OKX";scheduleReconnect();return;}
- liveSocket.onopen=()=>{
-  const box=$("#chart-price");if(box)box.textContent+=" · BINANCE LIVE CONNECTED";
- };
- liveSocket.onmessage=event=>{
-  try{const data=JSON.parse(event.data);if(data.k)updateLiveCandle(data.k,"Binance WebSocket");}catch(e){}
- };
+ catch(e){startSameSourcePolling();return;}
+ liveSocket.onopen=()=>{liveFailureCount=0;const box=$("#chart-price");if(box)box.textContent+=" · BINANCE LIVE CONNECTED";};
+ liveSocket.onmessage=event=>{try{const data=JSON.parse(event.data);if(data.k)updateLiveCandle(data.k,"Binance WebSocket");}catch(e){}};
  liveSocket.onerror=()=>{try{liveSocket?.close();}catch(e){}};
- liveSocket.onclose=()=>{if(page==="terminal"){liveProvider="OKX";scheduleReconnect();}};
+ liveSocket.onclose=()=>{if(page==="terminal"){liveFailureCount++;if(liveFailureCount>=2)startSameSourcePolling();else scheduleReconnect();}};
 }
 
 async function loadChart(){
  const requestId=++chartRequestId;
  marketDataStale=true;
  lastAnalysis=null;
+ marketDataSource=null;
  setFeedStatus(null);
  const analysisBox=$("#analysis-result");if(analysisBox)analysisBox.innerHTML="<div class=empty>Получаем свежие данные для выбранного инструмента…</div>";
  const scanButton=$("#run-scan");if(scanButton)scanButton.disabled=true;
@@ -586,15 +600,16 @@ async function loadChart(){
 
  try{
   const contextInterval={"1m":"5m","3m":"15m","5m":"15m","15m":"1h","30m":"4h","1h":"4h","2h":"1d","4h":"1d","6h":"1d","12h":"1d","1d":"1w","3d":"1w","1w":"1M","1M":"1M"}[state.interval]||"1h";
-  const [candles,contextCandles]=await Promise.all([
-   fetchKlines(state.symbol,state.interval,250),
-   fetchKlines(state.symbol,contextInterval,180).catch(()=>[])
-  ]);
+  const candles=await fetchKlines(state.symbol,state.interval,250);
+  if(requestId!==chartRequestId)return;
+  const source=candles.meta?.source||null;
+  const contextCandles=source?await fetchKlines(state.symbol,contextInterval,180,source,true).catch(()=>[]):[];
   if(requestId!==chartRequestId)return;
 
   currentCandles=candles;
   if(currentCandles.length)latestPrices[state.symbol]=currentCandles.at(-1).close;
   marketDataMeta=candles.meta||null;
+  marketDataSource=marketDataMeta?.source||null;
   marketDataStale=Boolean(marketDataMeta?.stale);
   setFeedStatus(marketDataMeta);
   initChart(currentCandles);
@@ -1049,7 +1064,7 @@ function render(){
   html=head(page,"Сначала изучи график. Затем запусти глубокую проверку свежих рыночных данных.")+
   `<div class="ai-entry-screen" id="ai-entry-screen">
    <div class="ai-chart-intro"><span class="ai-kicker">CLUB 91 · LIVE MARKET VIEW</span><h2>Рыночная картина</h2><p>Выбери инструмент и таймфрейм. Каждый запуск получает новые свечи и выполняет анализ заново.</p></div>
-   <div class="ai-market-picker"><label for="ai-symbol">ИНСТРУМЕНТ</label><select id="ai-symbol">${["BTCUSDT","ETHUSDT","BNBUSDT","SOLUSDT"].map(s=>`<option value="${s}" ${s===state.symbol?"selected":""}>${s.replace("USDT"," / USDT")}</option>`).join("")}</select><div class="symbol-entry"><input id="ai-symbol-custom" type="text" inputmode="text" autocapitalize="characters" placeholder="Любая пара, например XRPUSDT"><button type="button" class="btn secondary" id="apply-ai-symbol">ПРИМЕНИТЬ</button></div></div>
+   <div class="ai-market-picker"><label for="ai-symbol">ИНСТРУМЕНТ</label><select id="ai-symbol">${["BTCUSDT","ETHUSDT","BNBUSDT","SOLUSDT"].map(s=>`<option value="${s}" ${s===state.symbol?"selected":""}>${s.replace("USDT"," / USDT")}</option>`).join("")}</select><label for="ai-symbol-custom">ДРУГАЯ ПАРА · USDT</label><div class="symbol-entry"><input id="ai-symbol-custom" type="text" inputmode="text" autocapitalize="characters" placeholder="Например, XRPUSDT"><button type="button" class="btn secondary" id="apply-ai-symbol">ПРИМЕНИТЬ</button></div></div>
    ${chartMarkup()}
    <div class="card scan-card ai-launch-card" id="ai-launch-card">
     <div class="eyebrow">♛ CLUB 91 / AI CORE</div>
@@ -1489,14 +1504,14 @@ function bindScan(){
    detail.textContent="Получаем новые свечи и контекст старшего таймфрейма…";
    const contextInterval={"1m":"5m","3m":"15m","5m":"15m","15m":"1h","30m":"4h","1h":"4h","2h":"1d","4h":"1d","6h":"1d","12h":"1d","1d":"1w","3d":"1w","1w":"1M","1M":"1M"}[state.interval]||"1h";
    const [fresh,context,orderBook]=await Promise.all([
-    fetchKlines(state.symbol,state.interval,250),
-    fetchKlines(state.symbol,contextInterval,180).catch(()=>[]),
+    fetchKlines(state.symbol,state.interval,250,marketDataSource,true),
+    fetchKlines(state.symbol,contextInterval,180,marketDataSource,true).catch(()=>[]),
     window.CLUB91MarketData?.getOrderBook
       ? window.CLUB91MarketData.getOrderBook(state.symbol,20).catch(()=>null)
       : Promise.resolve(null)
    ]);
    meta=fresh.meta||null;
-   marketDataMeta=meta;marketDataStale=Boolean(meta?.stale);setFeedStatus(meta);
+   marketDataMeta=meta;marketDataSource=meta?.source||marketDataSource;marketDataStale=Boolean(meta?.stale);setFeedStatus(meta);
    if(marketDataStale)throw Error("Источник вернул устаревшие свечи. Анализ не выполнен.");
    stage.textContent="АНАЛИЗ РЫНОЧНЫХ ДАННЫХ";
    detail.textContent="Проверяем EMA, RSI, MACD, структуру, объём, ATR и старший таймфрейм…";
