@@ -33,7 +33,7 @@ for (const [file, page] of Object.entries(pages)) {
 const adapter = read("market-data.js");
 for (const marker of ["async function requestJson(", "async function getCandles(", "async function getOrderBook(", "AbortController", "retries=1", "function getHealth()"]) assert.ok(adapter.includes(marker), `market-data.js missing resilience feature: ${marker}`);
 
-for (const marker of ["async function kucoinCandles(", "async function gateCandles(", '"KuCoin":{status:"unknown"', '"Gate":{status:"unknown"']) {
+for (const marker of ["async function kucoinCandles(", "async function gateCandles(", 'KuCoin:{status:"unknown"', 'Gate:{status:"unknown"']) {
   assert.ok(adapter.includes(marker), `market-data.js missing additional public provider: ${marker}`);
 }
 
