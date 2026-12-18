@@ -1,7 +1,7 @@
 (()=>{"use strict";
 const VERSION="1.0.0";
 const TIMEFRAMES={"1m":60000,"3m":180000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"2h":7200000,"4h":14400000,"6h":21600000,"8h":28800000,"12h":43200000,"1d":86400000,"3d":259200000,"1w":604800000,"1M":2592000000};
-const health={Binance:{status:"unknown",lastSuccess:null,lastError:null},OKX:{status:"unknown",lastSuccess:null,lastError:null},Coinbase:{status:"unknown",lastSuccess:null,lastError:null},Kraken:{status:"unknown",lastSuccess:null,lastError:null}};
+const health={Binance:{status:"unknown",lastSuccess:null,lastError:null},OKX:{status:"unknown",lastSuccess:null,lastError:null},KuCoin:{status:"unknown",lastSuccess:null,lastError:null},Gate:{status:"unknown",lastSuccess:null,lastError:null},Coinbase:{status:"unknown",lastSuccess:null,lastError:null},Kraken:{status:"unknown",lastSuccess:null,lastError:null}};
 const inflight=new Map(),lastRequest=new Map();
 const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
 function candleInterval(tf){return TIMEFRAMES[tf]||900000;}
@@ -79,6 +79,26 @@ async function okxCandles(symbol,tf,limit){
  if(r.data.code!=="0"||!Array.isArray(r.data.data)||!r.data.data.length)throw new Error("OKX returned no candle data");
  return attachMeta(normalizeCandles(r.data.data,"OKX"),r.source,r.fetchedAt,tf);
 }
+async function kucoinCandles(symbol,tf,limit){
+ const interval={"1m":"1min","3m":"3min","5m":"5min","15m":"15min","30m":"30min","1h":"1hour","2h":"2hour","4h":"4hour","6h":"6hour","12h":"12hour","1d":"1day","1w":"1week","1M":"1month"}[tf];
+ if(!interval)throw new Error("Unsupported KuCoin timeframe: "+tf);
+ const pair=symbol.endsWith("USDT")?symbol.slice(0,-4)+"-USDT":symbol;
+ const url="https://api.kucoin.com/api/v1/market/candles?symbol="+encodeURIComponent(pair)+"&type="+interval;
+ const r=await requestJson(url,"KuCoin");
+ if(r.data.code!=="200000"||!Array.isArray(r.data.data)||!r.data.data.length)throw new Error("KuCoin returned no candle data");
+ const rows=r.data.data.map(x=>[Number(x[0])*1000,x[1],x[3],x[4],x[2],x[5]]);
+ return attachMeta(normalizeCandles(rows,"KuCoin"),r.source,r.fetchedAt,tf);
+}
+async function gateCandles(symbol,tf,limit){
+ const interval={"1m":"1m","5m":"5m","15m":"15m","30m":"30m","1h":"1h","4h":"4h","8h":"8h","1d":"1d","1w":"7d"}[tf];
+ if(!interval)throw new Error("Unsupported Gate timeframe: "+tf);
+ const pair=symbol.endsWith("USDT")?symbol.slice(0,-4)+"_USDT":symbol;
+ const url="https://api.gateio.ws/api/v4/spot/candlesticks?currency_pair="+encodeURIComponent(pair)+"&interval="+interval+"&limit="+Math.min(1000,Math.max(2,limit));
+ const r=await requestJson(url,"Gate");
+ if(!Array.isArray(r.data)||!r.data.length)throw new Error("Gate returned no candle data");
+ const rows=r.data.map(x=>[Number(x[0])*1000,x[5],x[3],x[4],x[2],x[6]]);
+ return attachMeta(normalizeCandles(rows,"Gate"),r.source,r.fetchedAt,tf);
+}
 async function coinbaseCandles(symbol,tf,limit){
  const granularity={"1m":60,"5m":300,"15m":900,"1h":3600,"4h":14400,"1d":86400}[tf];
  if(!granularity)throw new Error("Coinbase does not support timeframe "+tf);
@@ -108,7 +128,7 @@ async function krakenCandles(symbol,tf,limit){
 async function getCandles(symbol,tf="15m",limit=250){
  if(!/^[A-Z0-9]{5,20}$/.test(symbol))throw new Error("Invalid market symbol");
  const errors=[];
- for(const provider of [binanceCandles,okxCandles,coinbaseCandles,krakenCandles]){
+ for(const provider of [binanceCandles,okxCandles,kucoinCandles,gateCandles,coinbaseCandles,krakenCandles]){
   try{return await provider(symbol,tf,limit);}
   catch(error){errors.push(provider.name.replace("Candles","")+": "+error.message);}
  }
