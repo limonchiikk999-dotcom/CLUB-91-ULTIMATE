@@ -2613,3 +2613,10 @@ input[type="checkbox"]{accent-color:var(--gold)}
 @keyframes c91MetricOrbit{to{transform:rotate(360deg)}}
 @media(max-width:720px){.metric-rings-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.metric-ring-card{padding:12px 5px 10px;border-radius:12px}.metric-ring{width:min(24vw,92px)}.metric-ring-label{font-size:9px}.metric-ring-hint{font-size:7px}.metric-ring-detail{font-size:9px}}
 @media(max-width:390px){.metric-rings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+.symbol-entry{display:flex;gap:8px;align-items:stretch;margin-top:8px;min-width:0}
+.symbol-entry input{min-width:0;flex:1}
+.symbol-entry .btn{white-space:nowrap;padding-inline:14px}
+.ai-market-picker .symbol-entry{width:min(100%,520px)}
+.timeframes{display:flex;flex-wrap:wrap;gap:6px;max-width:100%}
+@media(max-width:620px){.symbol-entry{flex-wrap:wrap}.symbol-entry .btn{width:100%}.timeframes{overflow-x:auto;flex-wrap:nowrap;padding-bottom:5px}.timeframes .chip{flex:0 0 auto}}
