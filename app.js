@@ -191,7 +191,9 @@ function analyze(c,contextCandles=[],contextInterval="1h"){
  const tfMs={"1m":60000,"3m":180000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"2h":7200000,"4h":14400000,"6h":21600000,"12h":43200000,"1d":86400000,"3d":259200000,"1w":604800000,"1M":2592000000}[state.interval]||900000;
  let data=c.slice();
  const lastBar=data.at(-1);
- if(lastBar && Date.now() < lastBar.time*1000+tfMs-1500) data=data.slice(0,-1);
+ const lastBarOpen=lastBar?new Date(lastBar.time*1000):null;
+ const lastBarClose=lastBar&&state.interval==="1M"&&lastBarOpen?Date.UTC(lastBarOpen.getUTCFullYear(),lastBarOpen.getUTCMonth()+1,1):lastBar?lastBar.time*1000+tfMs:0;
+ if(lastBar && Date.now() < lastBarClose-1500) data=data.slice(0,-1);
  if(data.length<60) throw Error("Недостаточно закрытых свечей. Подожди закрытия текущей.");
 
  const close=data.map(x=>x.close);
@@ -272,7 +274,9 @@ function analyze(c,contextCandles=[],contextInterval="1h"){
  const htfMs={"1m":60000,"5m":300000,"15m":900000,"1h":3600000,"4h":14400000,"1d":86400000,"1w":604800000}[contextInterval]||3600000;
  let htf=contextCandles.slice();
  const htfLast=htf.at(-1);
- if(htfLast && Date.now()<htfLast.time*1000+htfMs-1500) htf=htf.slice(0,-1);
+ const htfOpen=htfLast?new Date(htfLast.time*1000):null;
+ const htfClose=htfLast&&contextInterval==="1M"&&htfOpen?Date.UTC(htfOpen.getUTCFullYear(),htfOpen.getUTCMonth()+1,1):htfLast?htfLast.time*1000+htfMs:0;
+ if(htfLast && Date.now()<htfClose-1500) htf=htf.slice(0,-1);
  if(htf.length>=55){
   const hc=htf.map(x=>x.close);
   const he20=ema(hc,20),he50=ema(hc,50);
