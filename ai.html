@@ -4,21 +4,16 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#09090b">
-<meta name="club91-build" content="ai-core-eval-loader-20261214-1">
+<meta name="club91-build" content="ultimate-ai-core-20261218-1">
 <title>CLUB 91 — AI Core</title>
-<link rel="stylesheet" href="style.css?v=royal-pass2-20261214">
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="preconnect" href="https://api.binance.com">
+<link rel="stylesheet" href="style.css?v=ultimate-ai-core-20261218-1">
 </head>
 <body data-page="ai">
-<div id="app"><div style="padding:30px;color:#d6b56d;font:600 14px sans-serif">CLUB 91 · ЗАГРУЗКА AI CORE…</div></div>
+<div id="app"><div class="empty" role="status">CLUB 91 · ЗАГРУЗКА AI CORE…</div></div>
 <script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js" onerror="this.onerror=null;this.src='https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js'"></script>
-<script src="https://cdn.jsdelivr.net/npm/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js" onerror="this.onerror=null;this.src='https://unpkg.com/lightweight-charts@4.2.2/dist/lightweight-charts.standalone.production.js'"></script>
-<script>
-(async function(){
- const app=document.getElementById("app");
- function fail(error){app.innerHTML='<div style="margin:24px;padding:22px;border:1px solid #6d5730;border-radius:16px;background:#111;color:#e5d4ad;font:14px/1.6 sans-serif"><b>CLUB 91 · ОШИБКА ЗАГРУЗКИ</b><p>'+String(error&&error.message||error).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</p></div>';}
- async function runFile(url){const response=await fetch(url,{cache:"no-store"});if(!response.ok)throw new Error(url+" · HTTP "+response.status);const source=await response.text();if(!source.trim())throw new Error(url+" · пустой файл");(new Function(source))();}
- try{await runFile("market-data.js?v=ai-core-eval-loader-20261214-1");if(!window.CLUB91MarketData||typeof window.CLUB91MarketData.getCandles!=="function")throw new Error("Модуль рыночных данных не создал CLUB91MarketData");await runFile("app.js?v=analysis-handoff-20261214");if(!document.querySelector("#price-chart"))throw new Error("AI Core не создал контейнер графика");}catch(error){fail(error);}
-})();
-</script>
+<script src="market-data.js?v=ultimate-market-data-20261218-1"></script>
+<script src="app.js?v=ultimate-ai-core-20261218-1"></script>
 </body>
 </html>
