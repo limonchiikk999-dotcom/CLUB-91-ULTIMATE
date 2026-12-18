@@ -321,6 +321,7 @@ function analyze(c,contextCandles=[],contextInterval="1h"){
 let chart=null;
 let candleSeries=null;
 let currentCandles=[];
+let latestPrices={};
 let lastAnalysis=null;
 let chartResizeObserver=null;
 let liveSocket=null;
@@ -510,6 +511,7 @@ function updateLiveCandle(k,source="Binance WebSocket"){
  const last=currentCandles.at(-1);
  if(last&&last.time===candle.time)Object.assign(last,candle);
  else{currentCandles.push(candle);if(currentCandles.length>500)currentCandles.shift();}
+ latestPrices[state.symbol]=candle.close;
  // Live monitoring must not depend on Lightweight Charts being available.
  if(candleSeries)candleSeries.update(candle);
  else if(page==="terminal")drawFallbackChart(currentCandles);
@@ -575,6 +577,11 @@ function connectLiveFeed(){
 
 async function loadChart(){
  const requestId=++chartRequestId;
+ marketDataStale=true;
+ lastAnalysis=null;
+ setFeedStatus(null);
+ const analysisBox=$("#analysis-result");if(analysisBox)analysisBox.innerHTML="<div class=empty>Получаем свежие данные для выбранного инструмента…</div>";
+ const scanButton=$("#run-scan");if(scanButton)scanButton.disabled=true;
  disconnectLiveFeed();
 
  try{
@@ -586,6 +593,7 @@ async function loadChart(){
   if(requestId!==chartRequestId)return;
 
   currentCandles=candles;
+  if(currentCandles.length)latestPrices[state.symbol]=currentCandles.at(-1).close;
   marketDataMeta=candles.meta||null;
   marketDataStale=Boolean(marketDataMeta?.stale);
   setFeedStatus(marketDataMeta);
@@ -606,12 +614,12 @@ async function loadChart(){
    lastAnalysis=analyze(currentCandles,contextCandles,contextInterval);
    const priceBox=$("#chart-price");
    if(priceBox)priceBox.textContent=`${money(lastAnalysis.price)} · RSI ${fmt(lastAnalysis.rsi,1)} · ATR ${fmt(lastAnalysis.atr,2)} · ${marketDataMeta.source}`;
-   renderAnalysisBits();checkStops(lastAnalysis.price);
+   renderAnalysisBits();checkStops(lastAnalysis.price,state.symbol,currentCandles.at(-1));
    const scan=$("#run-scan");if(scan)scan.disabled=false;
   }
   if(page==="terminal"){
    drawTradeLines();
-   connectLiveFeed();
+   if(!marketDataStale)connectLiveFeed();
   }
  }catch(e){
   if(requestId!==chartRequestId)return;
@@ -619,6 +627,7 @@ async function loadChart(){
   if(el)el.innerHTML=
    `<div class="empty">Не удалось загрузить котировки.<br>${e.message}</div>`;
   if($("#chart-price"))$("#chart-price").textContent="DATA UNAVAILABLE";
+  const scan=$("#run-scan");if(scan)scan.disabled=true;
  }
 }
 
@@ -725,7 +734,10 @@ function closeDemo(id,price=null,reason="MANUAL",shouldRender=true){
  if(i<0)return;
 
  const p=state.positions[i];
- const exit=Number(price)||lastAnalysis?.price||p.entry;
+ const suppliedExit=price!==null&&price!==undefined&&Number.isFinite(Number(price))?Number(price):null;
+ const currentForPosition=p.symbol===state.symbol?currentCandles.at(-1)?.close:null;
+ const cachedForPosition=latestPrices[p.symbol];
+ const exit=suppliedExit??(Number.isFinite(currentForPosition)?currentForPosition:null)??(Number.isFinite(cachedForPosition)?cachedForPosition:p.entry);
  const pnl=(exit-p.entry)*p.qty*(p.side==="LONG"?1:-1);
  const fee=(p.entry*p.qty+exit*p.qty)*0.0005;
  const net=pnl-fee;
