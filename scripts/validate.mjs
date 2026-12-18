@@ -83,4 +83,9 @@ for (const marker of ["function normalizeSymbol(raw)", "bindSymbolInput(\"#ai-sy
   assert.ok(app.includes(marker), `app.js missing multi-symbol or live-provider fallback: ${marker}`);
 }
 
+
+for (const marker of ["let latestPrices={}", "marketDataStale=true;", "if(!marketDataStale)connectLiveFeed()", "const cachedForPosition=latestPrices[p.symbol]", "checkStops(lastAnalysis.price,state.symbol,currentCandles.at(-1))"]) {
+  assert.ok(app.includes(marker), `app.js missing safety guard for stale data or symbol-specific execution: ${marker}`);
+}
+
 console.log("CLUB 91 validation passed: page wiring, core demo logic, research panel and no-live-order guard.");
