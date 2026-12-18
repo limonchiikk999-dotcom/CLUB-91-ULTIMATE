@@ -2590,3 +2590,26 @@ input[type="checkbox"]{accent-color:var(--gold)}
 .ai-next-step{display:flex;align-items:center;justify-content:space-between;gap:18px;margin-top:16px;border-color:rgba(222,185,105,.35)}
 .ai-next-step h3{margin:5px 0;color:#f1dfb8}
 @media(max-width:700px){.ai-next-step{align-items:stretch;flex-direction:column}.ai-next-step .btn{width:100%;text-align:center}.analysis-bridge .grid{grid-template-columns:1fr 1fr}}
+
+
+/* CLUB 91 · measurable rotating analytics rings */
+.metric-rings-section{margin:24px 0 18px}
+.metric-rings-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-top:16px}
+.metric-ring-card{min-width:0;padding:16px 10px 12px;border:1px solid rgba(220,177,91,.15);border-radius:16px;background:linear-gradient(155deg,rgba(32,26,17,.88),rgba(12,12,12,.94));text-align:center;transition:border-color .25s ease,transform .25s ease,background .25s ease}
+.metric-ring-card:hover,.metric-ring-card[open]{border-color:rgba(238,194,105,.48);background:linear-gradient(155deg,rgba(47,36,19,.9),rgba(12,12,12,.98));transform:translateY(-2px)}
+.metric-ring-card summary{display:flex;flex-direction:column;align-items:center;gap:9px;cursor:pointer;list-style:none}
+.metric-ring-card summary::-webkit-details-marker{display:none}
+.metric-ring{--ring-progress:0%;position:relative;width:clamp(82px,8vw,112px);aspect-ratio:1;border-radius:50%;display:grid;place-items:center;background:conic-gradient(from -90deg,#ffedb2 0%,#d8a844 var(--ring-progress),rgba(103,77,34,.24) var(--ring-progress),rgba(103,77,34,.12) 100%);box-shadow:0 0 20px rgba(212,166,72,.13),inset 0 0 14px rgba(255,230,167,.08);isolation:isolate}
+.metric-ring:before{content:"";position:absolute;inset:7px;border-radius:50%;background:#090908;border:1px solid rgba(220,177,91,.17);z-index:-1}
+.metric-ring:after{content:"";position:absolute;inset:-5px;border:1px dashed rgba(233,190,101,.26);border-radius:50%;animation:c91MetricOrbit 18s linear infinite}
+.metric-ring-core{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;max-width:90%;font-variant-numeric:tabular-nums}
+.metric-ring-core b{font-size:clamp(10px,1.1vw,14px);color:#fff0c8;line-height:1.15;overflow-wrap:anywhere}
+.metric-ring-core small{font-size:8px;letter-spacing:.14em;color:#a78a55;font-weight:900}
+.metric-ring-label{font-size:11px;font-weight:800;line-height:1.3;color:#e8d6b3}
+.metric-ring-hint{font-size:8px;letter-spacing:.13em;color:#8f7951}
+.metric-ring-detail{margin:12px 3px 0;padding-top:11px;border-top:1px solid rgba(220,177,91,.14);font-size:10px;line-height:1.6;color:#c0b292;text-align:left}
+.metric-ring-card.is-unavailable .metric-ring{background:conic-gradient(rgba(120,110,91,.28) 0 100%);box-shadow:none}
+.metric-ring-card.is-unavailable .metric-ring:after{border-color:rgba(160,145,116,.16)}
+@keyframes c91MetricOrbit{to{transform:rotate(360deg)}}
+@media(max-width:720px){.metric-rings-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.metric-ring-card{padding:12px 5px 10px;border-radius:12px}.metric-ring{width:min(24vw,92px)}.metric-ring-label{font-size:9px}.metric-ring-hint{font-size:7px}.metric-ring-detail{font-size:9px}}
+@media(max-width:390px){.metric-rings-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
