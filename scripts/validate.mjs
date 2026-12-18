@@ -26,6 +26,8 @@ for (const [file, page] of Object.entries(pages)) {
   assert.match(html, /style\.css/, `${file}: shared stylesheet missing`);
   assert.match(html, /market-data\.js/, `${file}: shared market data adapter missing`);
   assert.match(html, /app\.js/, `${file}: application script missing`);
+  assert.match(html, /app\\.js\\?v=ultimate-release-20261218-2/, `${file}: application script cache version is stale`);
+  assert.match(html, /market-data\\.js\\?v=ultimate-release-20261218-2/, `${file}: market data cache version is stale`);
 }
 
 const adapter = read("market-data.js");
@@ -68,6 +70,10 @@ for (const marker of ["async function getOrderBook(", "function normalizeBook(",
   assert.ok(researchJs.includes(marker), `intelligence.js missing required Market Flow behavior: ${marker}`);
 }
 
+
+const legacyAiPage = read("ai-core-live.html");
+assert.match(legacyAiPage, /url=ai\\.html/, "legacy AI Core route must redirect to the canonical AI page.");
+assert.doesNotMatch(legacyAiPage, /new Function\\s*\\(/, "legacy AI Core route must not evaluate fetched source code.");
 
 const aiPage = read("ai.html");
 const chartScripts = aiPage.split("<script").slice(1).filter(part => part.slice(0, part.indexOf("</script>")).includes("lightweight-charts"));
