@@ -97,10 +97,15 @@ All progress and demo history remain local to the current browser. No real-money
 
 ## Shared Market Data Infrastructure
 - `market-data.js` is the shared browser-side adapter used by the terminal, markets, AI, signals, backtest and Market Intelligence pages.
-- Binance is the primary public crypto source; OKX is the fallback for supported spot symbols/timeframes.
+- Public spot OHLCV providers: Binance, OKX, KuCoin, Gate, Coinbase and Kraken, with per-provider symbol/timeframe coverage and ordered fallback.
+- The terminal accepts custom USDT-quoted pairs and exposes 1m through monthly chart intervals where the selected provider supports them.
+- Terminal live candles use Binance WebSocket with automatic OKX WebSocket failover for supported USDT pairs.
 - Requests use timeouts, one bounded retry for transient failures, per-origin pacing and in-flight request deduplication.
 - OHLCV rows are normalized, validated, deduplicated and sorted before use.
 - Candle metadata includes provider, fetch time, last candle time, candle age and a stale-data flag.
 - The terminal blocks new demo entries and AI scans when its candle feed is stale; Market Intelligence suppresses its technical scenario until fresh candles arrive.
 - Order-book snapshots carry provider and fetch timestamps. This is depth data, not executed trade flow.
+- AI Core displays nine expandable analytics rings. Trend, momentum, structure, volume, volatility, higher-timeframe context, order-book imbalance, scenario R:R and factor confluence are derived from available inputs; unavailable inputs remain explicitly unavailable.
+- Symbol changes invalidate the previous analysis until fresh candles arrive. Stale feeds block AI scans and demo entries. Demo stops use candle ranges only when the position was already open at the start of that candle, avoiding pre-entry stop triggers.
+- Manual demo closes use a cached quote for the same instrument, never the currently selected pair price.
 - Provider health can be inspected through `window.CLUB91MarketData.getHealth()`.
