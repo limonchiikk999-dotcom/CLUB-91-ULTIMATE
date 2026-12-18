@@ -99,12 +99,19 @@ async function gateCandles(symbol,tf,limit){
  const rows=r.data.map(x=>[Number(x[0])*1000,x[5],x[3],x[4],x[2],x[6]]);
  return attachMeta(normalizeCandles(rows,"Gate"),r.source,r.fetchedAt,tf);
 }
-async function getCandles(symbol,tf="15m",limit=250){
+async function getCandles(symbol,tf="15m",limit=250,preferredSource=null,strictPreferred=false){
  if(!/^[A-Z0-9]{5,20}$/.test(symbol))throw new Error("Invalid market symbol");
+ const providers=[{name:"Binance",run:binanceCandles},{name:"OKX",run:okxCandles},{name:"KuCoin",run:kucoinCandles},{name:"Gate",run:gateCandles}];
+ const preferred=providers.find(item=>item.name===preferredSource);
+ if(strictPreferred){
+  if(!preferred)throw new Error("Unknown preferred market source: "+preferredSource);
+  return preferred.run(symbol,tf,limit);
+ }
+ const ordered=preferred?[preferred,...providers.filter(item=>item!==preferred)]:providers;
  const errors=[];
- for(const provider of [binanceCandles,okxCandles,kucoinCandles,gateCandles]){
-  try{return await provider(symbol,tf,limit);}
-  catch(error){errors.push(provider.name.replace("Candles","")+": "+error.message);}
+ for(const provider of ordered){
+  try{return await provider.run(symbol,tf,limit);}
+  catch(error){errors.push(provider.name+": "+error.message);}
  }
  throw new Error("Не удалось получить рыночные данные. "+errors.join(" · "));
 }
