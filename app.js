@@ -544,6 +544,7 @@ async function pollRestCandle(){
  try{
   const rows=await fetchKlines(symbol,interval,3,source,true);
   if(symbol!==state.symbol||interval!==state.interval||source!==marketDataSource)return;
+  if(rows.meta?.stale){marketDataStale=true;marketDataMeta=rows.meta;setFeedStatus(rows.meta);const scan=$("#run-scan");if(scan)scan.disabled=true;return;}
   const candle=rows.at(-1);if(!candle)return;
   updateLiveCandle({t:candle.time*1000,o:candle.open,h:candle.high,l:candle.low,c:candle.close,v:candle.volume},source+" REST Poll");
  }catch(error){
