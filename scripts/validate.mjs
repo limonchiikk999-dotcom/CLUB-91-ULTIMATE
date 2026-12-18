@@ -39,6 +39,14 @@ for (const marker of ["async function kucoinCandles(", "async function gateCandl
 
 const app = read("app.js");
 
+for (const marker of ["strictPreferred=false", "if(strictPreferred)", "preferred.run(symbol,tf,limit)"]) {
+  assert.ok(adapter.includes(marker), `market-data.js missing strict same-source selection: ${marker}`);
+}
+for (const marker of ["rows.meta?.stale", "marketDataSource===\"OKX\"", "SAME-SOURCE REST POLL"]) {
+  assert.ok(app.includes(marker), `app.js missing same-source freshness handling: ${marker}`);
+}
+
+
 for (const marker of ["async function pollRestCandle()", "startSameSourcePolling()", "marketDataSource=marketDataMeta?.source||null", "fetchKlines(state.symbol,state.interval,250,marketDataSource,true)", "source.includes(\"WebSocket\")"]) {
   assert.ok(app.includes(marker), `app.js missing same-source live feed handling: ${marker}`);
 }
