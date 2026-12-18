@@ -72,4 +72,10 @@ for (const marker of ["function metricRings(a)", "TREND", "MOMENTUM", "STRUCTURE
   assert.ok(aiSource.includes(marker), `app.js missing measurable analytics ring behavior: ${marker}`);
 }
 
+
+assert.equal(app.split("function analysisCard(a){").length - 1, 1, "app.js must contain one authoritative analysisCard renderer.");
+for (const marker of ["function normalizeSymbol(raw)", "bindSymbolInput(\"#ai-symbol-custom\",\"#apply-ai-symbol\")", "bindSymbolInput(\"#trade-symbol-custom\",\"#apply-trade-symbol\")", "OKX WebSocket", "candle1M"]) {
+  assert.ok(app.includes(marker), `app.js missing multi-symbol or live-provider fallback: ${marker}`);
+}
+
 console.log("CLUB 91 validation passed: page wiring, core demo logic, research panel and no-live-order guard.");
