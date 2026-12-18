@@ -54,6 +54,10 @@ assert.ok(!app.includes("api/v3/order?"), "Real exchange order endpoint must not
 const sharedCss = read("style.css");
 assert.ok(!sharedCss.includes("}  gap: 5px;"), "Malformed navigation CSS fragment is present.");
 
+
+const providerSource = read("market-data.js");
+assert.ok(!providerSource.includes("coinbaseCandles") && !providerSource.includes("krakenCandles"), "USDT pairs must not silently fall back to USD-quoted candles.");
+
 const researchHtml = read("intelligence.html");
 assert.match(researchHtml, /market-data\.js/, "intelligence.html: shared market data adapter missing");
 for (const id of ["asset", "timeframe", "intel-chart", "flow-bid", "flow-ask", "flow-imbalance", "flow-spread", "flow-levels"]) {
