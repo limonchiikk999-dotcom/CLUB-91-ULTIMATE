@@ -26,8 +26,8 @@ for (const [file, page] of Object.entries(pages)) {
   assert.match(html, /style\.css/, `${file}: shared stylesheet missing`);
   assert.match(html, /market-data\.js/, `${file}: shared market data adapter missing`);
   assert.match(html, /app\.js/, `${file}: application script missing`);
-  assert.ok(html.includes("app.js?v=ultimate-release-20261218-2"), `${file}: application script cache version is stale`);
-  assert.ok(html.includes("market-data.js?v=ultimate-release-20261218-2"), `${file}: market data cache version is stale`);
+  assert.ok(html.includes("app.js?v=ultimate-release-20261218-3"), `${file}: application script cache version is stale`);
+  assert.ok(html.includes("market-data.js?v=ultimate-release-20261218-3"), `${file}: market data cache version is stale`);
 }
 
 const adapter = read("market-data.js");
