@@ -56,3 +56,14 @@ Reviewed the main page, dashboard, terminal, AI Core, Market Intelligence, marke
 
 ## Release gate
 Do not call this production-ready until backend/auth/data contracts, security review, automated tests, monitoring, backups, privacy/legal review, and full desktop/mobile regression tests are completed.
+
+
+## Update — 2026-12-18
+- Repaired the AI Core page loader: one chart-library script, direct ordered script loading, no dynamic evaluation of fetched source.
+- Added nine expandable, source-aware analytical rings to the AI report. Momentum combines aligned LONG or SHORT contributions rather than adding opposing signals.
+- Added custom USDT pair entry for AI Core, terminal and backtesting, plus 14 common timeframe choices where provider support exists.
+- Added Binance-to-OKX live WebSocket failover and KuCoin / Gate REST candle fallbacks.
+- Added symbol-specific quote caching for manual demo closes; switching instruments invalidates stale analysis while a fresh feed is loading.
+- Updated stop handling to avoid applying a candle's earlier high/low to a position opened partway through that same candle.
+- Added regression checks for the AI loader, analytics rings, multi-symbol support, provider adapters and demo safety guards.
+- CI syntax checks and the application validator are required before considering this update verified. Browser smoke testing must still confirm chart interaction and live provider behavior on a normal user connection.
