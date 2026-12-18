@@ -761,26 +761,30 @@ function closeDemo(id,price=null,reason="MANUAL",shouldRender=true){
 function checkStops(price, symbol = state.symbol, candleRange = null){
  const current=Number(price);
  if(!Number.isFinite(current)||!state.positions.length)return;
- const high=Number(candleRange?.high);
- const low=Number(candleRange?.low);
- const hasRange=Number.isFinite(high)&&Number.isFinite(low);
+ const high=Number(candleRange?.high),low=Number(candleRange?.low);
+ const barStartedAt=Number(candleRange?.time)*1000;
+ const hasRange=Number.isFinite(high)&&Number.isFinite(low)&&Number.isFinite(barStartedAt);
+ const rangeApplies=p=>{
+  const openedAt=Date.parse(p.opened||"");
+  return hasRange&&Number.isFinite(openedAt)&&openedAt<=barStartedAt;
+ };
  const hits=state.positions.filter(p=>{
   if(p.symbol!==symbol)return false;
-  if(p.side==="LONG"){
-   return hasRange ? low<=p.sl||high>=p.tp : current<=p.sl||current>=p.tp;
-  }
-  return hasRange ? high>=p.sl||low<=p.tp : current>=p.sl||current<=p.tp;
+  const useRange=rangeApplies(p);
+  if(p.side==="LONG")return useRange?low<=p.sl||high>=p.tp:current<=p.sl||current>=p.tp;
+  return useRange?high>=p.sl||low<=p.tp:current>=p.sl||current<=p.tp;
  });
  if(!hits.length)return;
  hits.forEach(p=>{
+  const useRange=rangeApplies(p);
   let reason,exitPrice;
   if(p.side==="LONG"){
-   // If both levels were crossed in one candle, assume the adverse stop was hit first.
-   if(hasRange&&low<=p.sl||current<=p.sl){reason="STOP LOSS";exitPrice=p.sl;}
-   else if(hasRange&&high>=p.tp||current>=p.tp){reason="TAKE PROFIT";exitPrice=p.tp;}
+   // If both levels were crossed during a candle that began after entry, assume the adverse stop first.
+   if(useRange&&low<=p.sl||current<=p.sl){reason="STOP LOSS";exitPrice=p.sl;}
+   else if(useRange&&high>=p.tp||current>=p.tp){reason="TAKE PROFIT";exitPrice=p.tp;}
   }else{
-   if(hasRange&&high>=p.sl||current>=p.sl){reason="STOP LOSS";exitPrice=p.sl;}
-   else if(hasRange&&low<=p.tp||current<=p.tp){reason="TAKE PROFIT";exitPrice=p.tp;}
+   if(useRange&&high>=p.sl||current>=p.sl){reason="STOP LOSS";exitPrice=p.sl;}
+   else if(useRange&&low<=p.tp||current<=p.tp){reason="TAKE PROFIT";exitPrice=p.tp;}
   }
   if(reason)closeDemo(p.id,exitPrice,reason,false);
  });
