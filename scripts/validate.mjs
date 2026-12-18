@@ -61,7 +61,7 @@ for (const marker of ["async function getOrderBook(", "function normalizeBook(",
 
 
 const aiPage = read("ai.html");
-assert.equal((aiPage.match(/lightweight-charts/g) || []).length, 1, "ai.html must load Lightweight Charts exactly once.");
+assert.equal((aiPage.match(/<script\\b[^>]*lightweight-charts[^>]*><\\/script>/g) || []).length, 1, "ai.html must load one Lightweight Charts script element.");
 assert.doesNotMatch(aiPage, /new Function\s*\(/, "ai.html must not evaluate fetched source code dynamically.");
 assert.ok(aiPage.indexOf("market-data.js") < aiPage.indexOf("app.js"), "ai.html must load the shared market data adapter before app.js.");
 
