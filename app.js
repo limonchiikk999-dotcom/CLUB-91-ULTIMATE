@@ -7,7 +7,7 @@ const page = document.body.dataset.page || "home";
 const STORE = "club91_v3";
 
 const defaults = {
-  balance:10000, positions:[], history:[],
+  balance:10000, positions:[], history:[], analysisHistory:[],
   watch:["BTCUSDT","ETHUSDT","SOLUSDT","BNBUSDT"],
   symbol:"BTCUSDT", interval:"15m", risk:1,
   academy:{completed:[],quizBest:0,practice:0}
@@ -33,6 +33,7 @@ try {
     positions:Array.isArray(saved.positions)?saved.positions:[],
     history:Array.isArray(saved.history)?saved.history:[],
     lastAnalysis:saved.lastAnalysis&&typeof saved.lastAnalysis==="object"?saved.lastAnalysis:null,
+    analysisHistory:Array.isArray(saved.analysisHistory)?saved.analysisHistory.slice(0,12):[],
     watch:Array.isArray(saved.watch)?saved.watch:[...defaults.watch],
     academy:{
       ...fresh.academy,
@@ -1084,7 +1085,8 @@ function render(){
     <div class="card ai-factor-card"><div class="card-title">РАЗБОР ФАКТОРОВ</div><div id="ai-factor-breakdown"><div class="empty">Факторы появятся после анализа.</div></div></div>
    </div>
    <div class="notice ai-method-note">Оценка 0–100 отражает согласованность технических факторов, а не вероятность прибыли. AI Core использует алгоритмическую модель, а не подключённую LLM. Сценарий учебный, не гарантия результата.</div>
-   <div class="ai-next-step card"><div><div class="eyebrow">NEXT · DEMO EXECUTION</div><h3>Сценарий готов к проверке</h3><p class="sub">Инструмент, направление и исходный анализ будут переданы в терминал. Объём и риск проверь отдельно.</p></div><a class="btn" href="terminal.html">ПЕРЕЙТИ К ДЕМО-СДЕЛКЕ ↗</a></div>
+   <div class="ai-next-step card"><div><div class="eyebrow">NEXT · LEARNING WORKSPACE</div><h3>Продолжить изучение рынка</h3><p class="sub">Сохрани разбор, сравни показатели и изучи, какие факторы совпали или разошлись. Здесь нет реальных ордеров.</p></div><a class="btn" href="academy.html">ОТКРЫТЬ АКАДЕМИЮ ↗</a></div>
+   <section class="ai-history card"><div class="ai-history-head"><div><div class="eyebrow">CLUB 91 · LOCAL ARCHIVE</div><h3>История анализов</h3><p class="sub">Последние 12 учебных разборов сохраняются в этом браузере.</p></div><span class="tag">LOCAL</span></div><div id="ai-analysis-history"><div class="empty">История появится после первого анализа.</div></div></section>
   </section>`;
  }
  if(page==="markets"){
@@ -1392,24 +1394,37 @@ function metricRings(a){
 }
 // Итоговая карточка анализа: балл отражает согласованность факторов, не вероятность прибыли.
 function analysisCard(a){
- const score=a.confidence??a.score??0,grade=a.direction==="LONG"?"СЦЕНАРИЙ LONG":a.direction==="SHORT"?"СЦЕНАРИЙ SHORT":"ОЖИДАНИЕ · НЕ ВХОДИТЬ";
- const leader=a.longScore>a.shortScore?"LONG":a.shortScore>a.longScore?"SHORT":"НЕТ",gap=Math.abs((a.longScore||0)-(a.shortScore||0));
+ const score=a.confidence??a.score??0;
+ const bias=a.direction==="LONG"?"ВОСХОДЯЩИЙ УКЛОН":a.direction==="SHORT"?"НИСХОДЯЩИЙ УКЛОН":"СМЕШАННЫЕ УСЛОВИЯ";
+ const leader=a.longScore>a.shortScore?"ВВЕРХ":a.shortScore>a.longScore?"ВНИЗ":"НЕТ ПРЕИМУЩЕСТВА";
+ const gap=Math.abs((a.longScore||0)-(a.shortScore||0));
  const rows=(a.factors||[]).map(f=>{
   const max=f.name==="Тренд EMA"?20:(f.name==="RSI / импульс"||f.name==="MACD"||f.name==="Старший таймфрейм")?15:f.name==="Структура цены"?15:10;
-  return `<div class="list-row"><span><b>${f.name}</b><small class="sub">${f.detail}</small></span><b style="text-align:right;white-space:nowrap">L ${f.long}/${max}<br>S ${f.short}/${max}</b></div>`;
+  return `<div class="list-row"><span><b>${f.name}</b><small class="sub">${f.detail}</small></span><b style="text-align:right;white-space:nowrap">ВВЕРХ ${f.long}/${max}<br>ВНИЗ ${f.short}/${max}</b></div>`;
  }).join("");
- const verdict=a.direction==="WAIT"?`Сторона с большим баллом: ${leader}. Разница между LONG и SHORT составляет ${gap} пунктов. Этого недостаточно для порога подтверждения, поэтому модель сохраняет WAIT.`:`Преобладающий сценарий: ${a.direction}. Это результат согласования факторов, а не команда на открытие позиции.`;
+ const reasons=(a.reasons||[]).map(x=>`<div class="list-row"><span>${x}</span><span class="tag">ФАКТОР</span></div>`).join("");
+ const bull=(a.factors||[]).filter(f=>(f.long||0)>(f.short||0)).map(f=>f.name);
+ const bear=(a.factors||[]).filter(f=>(f.short||0)>(f.long||0)).map(f=>f.name);
+ const source=a.source||"Публичные OHLCV данные";
+ const analysed=a.analyzedAt?new Date(a.analyzedAt).toLocaleString("ru-RU"):"Только что";
+ const rangeNote=a.direction==="LONG"?"Технические факторы чаще указывают на восходящую структуру, но это не прогноз цены.":a.direction==="SHORT"?"Технические факторы чаще указывают на нисходящую структуру, но это не прогноз цены.":"Факторы расходятся. Рынок не показывает согласованной структуры.";
  return `
- <div class="card ai-result-card"><div class="card-title">CLUB 91 · MULTI-FACTOR ANALYSIS <span class="tag warn">RULE-BASED</span></div>
- <div class="signal-box"><div class="sub">РЫНОЧНЫЙ СЦЕНАРИЙ</div><div class="signal-main ${a.direction.toLowerCase()}">${grade}</div><div class="ai-score-line"><strong>${score}/100</strong><span>Согласованность факторов</span></div><p class="sub" style="margin:10px 0 0">${verdict}</p></div>
- <div class="metric-rings-section"><div class="panel-label">LIVE ANALYTICS · 9 ИЗМЕРЯЕМЫХ ПОКАЗАТЕЛЕЙ</div><p class="sub">Нажми на кольцо, чтобы открыть расчёт и источник. Недоступные данные отмечены отдельно.</p>${metricRings(a)}</div>
- <div class="grid three">${stat("RSI 14",fmt(a.rsi,1),"Momentum")}${stat("EMA 20",fmt(a.ema20,2),"Trend")}${stat("ATR 14",fmt(a.atr,2),fmt(a.atrPct,2)+"% от цены")}</div>
- <div class="panel-label">СРАВНЕНИЕ ФАКТОРОВ · LONG / SHORT</div>${rows}
- <div class="panel-label">НАБЛЮДЕНИЯ МОДЕЛИ</div><p class="sub">Факторы могут противоречить друг другу. Приведённые заметки показывают отдельные сигналы, а не единую направленную рекомендацию.</p>
- ${a.reasons.map(x=>`<div class="list-row"><span>${x}</span><span class="tag">DATA</span></div>`).join("")}
- ${a.direction!=="WAIT"?`<div class="grid three">${stat("ENTRY",fmt(a.entry,2),"Последняя закрытая свеча")}${stat("STOP LOSS",fmt(a.sl,2),"ATR-based")}${stat("TAKE PROFIT",fmt(a.tp,2),"Цель 2R")}</div>`:""}
- <div class="notice">Оценка 0–100 показывает согласованность технических факторов, а не вероятность прибыльной сделки. Модель не учитывает новости, стакан, проскальзывание и все комиссии. Результаты необходимо проверять на независимых исторических данных.</div></div>`;
+ <div class="card ai-result-card"><div class="card-title">CLUB 91 · MULTI-FACTOR MARKET STUDY <span class="tag warn">RULE-BASED</span></div>
+ <div class="signal-box"><div class="sub">ТЕКУЩАЯ ТЕХНИЧЕСКАЯ КАРТИНА</div><div class="signal-main ${a.direction.toLowerCase()}">${bias}</div><div class="ai-score-line"><strong>${score}/100</strong><span>Согласованность факторов · не вероятность</span></div><p class="sub" style="margin:10px 0 0">${rangeNote} Сторона с большим вкладом: ${leader}; разница — ${gap} пунктов.</p></div>
+ <div class="metric-rings-section"><div class="panel-label">LIVE ANALYTICS · 9 ИЗМЕРЯЕМЫХ ПОКАЗАТЕЛЕЙ</div><p class="sub">Открой кольцо, чтобы увидеть расчёт. Недоступные данные не заменяются предположениями.</p>${metricRings(a)}</div>
+ <div class="grid three">${stat("RSI 14",fmt(a.rsi,1),"Импульс")}${stat("EMA 20",fmt(a.ema20,2),"Краткосрочный тренд")}${stat("ATR 14",fmt(a.atr,2),fmt(a.atrPct,2)+"% от цены")}</div>
+ <div class="ai-study-grid">
+  <article class="ai-study-panel"><div class="eyebrow">01 / BULLISH EVIDENCE</div><h3>Факторы в сторону роста</h3><p>${bull.length?bull.join(" · "):"Сейчас нет факторов с перевесом вверх."}</p><small>Это описание измеренных условий, не сигнал к действию.</small></article>
+  <article class="ai-study-panel"><div class="eyebrow">02 / BEARISH EVIDENCE</div><h3>Факторы в сторону снижения</h3><p>${bear.length?bear.join(" · "):"Сейчас нет факторов с перевесом вниз."}</p><small>Отдельные факторы могут противоречить друг другу.</small></article>
+  <article class="ai-study-panel"><div class="eyebrow">03 / NEUTRAL CHECK</div><h3>Что остаётся неясным</h3><p>${a.direction==="WAIT"?"Разница между сторонами мала или подтверждения не совпадают.":"Даже при перевесе факторов остаются риски смены режима и ложных движений."}</p><small>Технический анализ не знает будущую цену.</small></article>
+ </div>
+ <div class="panel-label">СРАВНЕНИЕ ИЗМЕРЕННЫХ ФАКТОРОВ · ВВЕРХ / ВНИЗ</div>${rows}
+ <div class="panel-label">ПОЧЕМУ МОДЕЛЬ ОПИСЫВАЕТ РЫНОК ИМЕННО ТАК</div><p class="sub">Каждый пункт связан с рассчитанным фактором. Это объяснение модели, а не команда открыть позицию.</p>
+ ${reasons}
+ <div class="ai-data-foot"><b>КАЧЕСТВО ИСТОЧНИКА</b><span>${source} · ${analysed}</span><p>Модель использует закрытые свечи и доступный контекст. Она не подключена к новостному потоку, не видит всех участников рынка и не является языковой моделью. Историческая согласованность факторов не доказывает будущую точность.</p></div>
+ <div class="notice">CLUB 91 в этом режиме предназначен для обучения чтению графиков. Здесь нет рекомендаций для реальных сделок, реальных ордеров или гарантированной доходности.</div></div>`;
 }
+
 function bindAcademy(){
  $$("[data-lesson]").forEach(btn=>{
   btn.onclick=()=>{
@@ -1467,7 +1482,20 @@ function animateAiRing(ring,percentNode,target,duration=4200){
   requestAnimationFrame(tick);
  });
 }
+function renderAnalysisHistory(){
+ const box=$("#ai-analysis-history");if(!box)return;
+ const items=Array.isArray(state.analysisHistory)?state.analysisHistory:[];
+ if(!items.length){box.innerHTML='<div class="empty">История появится после первого анализа.</div>';return;}
+ box.innerHTML=items.map((item,index)=>`<button type="button" class="ai-history-item" data-analysis-index="${index}"><span><b>${symbolName(item.symbol||"—")}</b><small>${item.interval||"—"} · ${item.analyzedAt?new Date(item.analyzedAt).toLocaleString("ru-RU"):"—"}</small></span><strong>${item.direction==="LONG"?"УКЛОН ВВЕРХ":item.direction==="SHORT"?"УКЛОН ВНИЗ":"СМЕШАННО"} · ${item.score??0}/100</strong></button>`).join("");
+ box.querySelectorAll("[data-analysis-index]").forEach(button=>button.addEventListener("click",()=>{
+  const item=items[Number(button.dataset.analysisIndex)];if(!item)return;
+  const result=$("#analysis-result");if(result)result.innerHTML=analysisCard(item);
+  const stamp=$("#ai-result-stamp");if(stamp)stamp.textContent="Архивный разбор · "+(item.analyzedAt?new Date(item.analyzedAt).toLocaleString("ru-RU"):"дата не сохранена");
+  $("#ai-result-view")?.scrollIntoView({behavior:"smooth",block:"start"});
+ }));
+}
 function bindScan(){
+ renderAnalysisHistory();
  const btn=$("#run-scan");
  if(!btn)return;
  const launch=$("#ai-launch-card"),entry=$("#ai-entry-screen"),resultView=$("#ai-result-view");
@@ -1529,7 +1557,10 @@ function bindScan(){
    $("#ai-scan-source",overlay).textContent=`${(meta?.source||"PUBLIC FEED").toUpperCase()} · ${state.symbol} · ${state.interval}`;
    await animateAiRing(ring,percent,score,Math.max(2600,score*48));
    state.lastAnalysis={...JSON.parse(JSON.stringify(analysis)),symbol:state.symbol,interval:state.interval,analyzedAt:new Date().toISOString(),source:meta?.source||"PUBLIC FEED"};
-   save();
+   state.analysisHistory=Array.isArray(state.analysisHistory)?state.analysisHistory:[];
+   state.analysisHistory.unshift(JSON.parse(JSON.stringify(state.lastAnalysis)));
+   state.analysisHistory=state.analysisHistory.slice(0,12);
+   save();renderAnalysisHistory();
    const box=$("#analysis-result");if(box)box.innerHTML=analysisCard(analysis);
    const factors=$("#ai-factor-breakdown");
    if(factors)factors.innerHTML=analysis.factors.map(f=>{
