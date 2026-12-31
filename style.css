@@ -2620,3 +2620,27 @@ input[type="checkbox"]{accent-color:var(--gold)}
 .ai-market-picker .symbol-entry{width:min(100%,520px)}
 .timeframes{display:flex;flex-wrap:wrap;gap:6px;max-width:100%}
 @media(max-width:620px){.symbol-entry{flex-wrap:wrap}.symbol-entry .btn{width:100%}.timeframes{overflow-x:auto;flex-wrap:nowrap;padding-bottom:5px}.timeframes .chip{flex:0 0 auto}}
+
+
+/* CLUB 91 · educational analysis report and local history */
+.ai-study-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:18px 0}
+.ai-study-panel{min-width:0;padding:16px;border:1px solid rgba(218,184,105,.18);border-radius:15px;background:linear-gradient(145deg,rgba(26,28,33,.94),rgba(12,14,18,.96))}
+.ai-study-panel h3{margin:8px 0;font-size:13px;color:#f0dfb8}
+.ai-study-panel p{margin:0 0 9px;color:#c2c7cf;font-size:11px;line-height:1.7}
+.ai-study-panel small{display:block;color:#8f9aa8;font-size:9px;line-height:1.6}
+.ai-data-foot{margin:18px 0;padding:15px 16px;border:1px solid rgba(85,201,239,.18);border-radius:14px;background:rgba(85,201,239,.045)}
+.ai-data-foot b,.ai-data-foot span{display:block}
+.ai-data-foot b{font:10px var(--mono);letter-spacing:.13em;color:#9beaff}
+.ai-data-foot span{margin-top:7px;color:#e3e7ed;font-size:11px}
+.ai-data-foot p{margin:8px 0 0;color:#9ba6b3;font-size:10px;line-height:1.7}
+.ai-history{margin-top:18px;padding:18px}
+.ai-history-head{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:12px}
+.ai-history-head h3{margin:6px 0;font-size:17px}
+.ai-history-head p{margin:0}
+.ai-history-item{width:100%;display:flex;justify-content:space-between;align-items:center;gap:12px;text-align:left;padding:13px 14px;margin-top:8px;border:1px solid rgba(255,255,255,.09);border-radius:12px;background:rgba(255,255,255,.025);color:#e8eaf0}
+.ai-history-item:hover{border-color:rgba(218,184,105,.4);background:rgba(218,184,105,.06)}
+.ai-history-item span,.ai-history-item b,.ai-history-item small{display:block}
+.ai-history-item small{margin-top:5px;color:#8995a3;font-size:10px}
+.ai-history-item strong{font:10px var(--mono);color:#e8d39e;text-align:right}
+@media(max-width:850px){.ai-study-grid{grid-template-columns:1fr}}
+@media(max-width:560px){.ai-history-item{align-items:flex-start;flex-direction:column}.ai-history-item strong{text-align:left}.ai-history{padding:14px}}
