@@ -16,23 +16,6 @@
 
 .trade-levels{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}.trade-level{padding:10px 12px;border:1px solid #ffffff14;border-radius:10px;background:#080d14}.trade-level small{display:block;color:var(--muted);font:8px var(--mono);letter-spacing:.12em}.trade-level b{display:block;margin-top:6px;font:11px var(--mono)}.trade-level.entry b{color:#f2d48e}.trade-level.stop b{color:#ff8585}.trade-level.target b{color:#68d6a0}.voice-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:12px}.voice-btn{border:1px solid #55c9ef55;background:#55c9ef10;color:#9beaff;border-radius:9px;padding:9px 12px;font:9px var(--mono);letter-spacing:.08em}.voice-btn:hover{background:#55c9ef20}.voice-speed{background:#101720;color:#dce7ef;border:1px solid #ffffff20;border-radius:8px;padding:8px;font:9px var(--mono)}@media(max-width:720px){.trade-levels{grid-template-columns:repeat(2,1fr)}}
 </style>
-<style id="club91-deep-analysis-css">
-.deep-analysis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;margin:18px 0}
-.deep-card{padding:18px 19px;min-height:145px;border:1px solid rgba(85,201,239,.17);background:linear-gradient(145deg,rgba(17,26,37,.96),rgba(10,14,21,.96));border-radius:17px;opacity:0;transform:translateY(12px);transition:opacity .55s ease,transform .55s ease}
-.deep-card.visible{opacity:1;transform:none}
-.deep-card h3{margin:0 0 12px;font-size:11px;letter-spacing:.13em;color:#e8d39e}
-.deep-card p,.deep-card li{font-size:11px;line-height:1.75;color:#b5bfca}
-.deep-card ul{margin:0;padding-left:17px}
-.deep-card .big-read{font:700 20px 'DM Mono',monospace;color:#f4f0e7}
-.deep-card .micro{font:9px 'DM Mono',monospace;color:#7e9aaa;letter-spacing:.1em}
-.deep-scenarios{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px;margin-top:12px}
-.deep-scenario{border:1px solid #ffffff15;background:#ffffff05;border-radius:12px;padding:12px}
-.deep-scenario b{display:block;font:10px 'DM Mono',monospace;margin-bottom:7px}
-.deep-scenario span{display:block;font:11px 'DM Mono',monospace;color:#e9edf2;margin:4px 0}
-.deep-scenario small{font-size:9px;color:#8e9aa8;line-height:1.5}
-.deep-warning{margin-top:12px;padding:11px 13px;border-left:2px solid #d8b66b;background:#d8b66b0b;color:#b8c0ca;font-size:10px;line-height:1.65}
-@media(max-width:760px){.deep-analysis{grid-template-columns:1fr}.deep-scenarios{grid-template-columns:1fr}.deep-card{min-height:unset}}
-</style>
 </head>
 <body>
 <div class="app">
@@ -88,14 +71,6 @@
  <div class="analysis-layout"><div class="panel analysis-hero"><div class="analysis-copy"><div class="eyebrow">CLUB 91 · АНАЛИТИЧЕСКОЕ ЯДРО</div><div class="verdict wait" id="verdict">WAIT</div><div class="confidence" id="confidence">ОЖИДАНИЕ РЫНОЧНЫХ ДАННЫХ</div><p id="analysisSummary">Запусти анализ, чтобы оценить тренд, импульс, волатильность и ближайшие уровни. Результат носит учебный характер.</p><div class="progress-track"><span id="analysisProgress"></span></div><div class="eyebrow" id="analysisStage" style="margin-top:8px">СИСТЕМА ОЖИДАЕТ</div><div class="voice-row"><button class="voice-btn" id="voiceAnalysis">▶ ПРОСЛУШАТЬ АНАЛИЗ</button><select class="voice-speed" id="voiceSpeed" aria-label="Скорость речи"><option value="0.9">Медленно</option><option value="1" selected>Обычно</option><option value="1.12">Быстрее</option></select></div></div>
  <div class="world-scan" aria-label="Глобальное сканирование рынка"><div class="world-orbit orbit-one"></div><div class="world-orbit orbit-two"></div><div class="world-orbit orbit-three"></div><div class="world-globe"><div class="globe-latitudes"></div><div class="globe-longitudes"></div><svg class="world-map" viewBox="0 0 320 190" aria-hidden="true"><path d="M22 48 43 29 69 25 86 39 104 42 113 58 99 70 91 89 73 94 64 116 47 108 39 88 25 78Z M111 113 130 120 143 143 139 169 126 185 116 165 111 143Z M145 42 166 29 190 34 202 48 222 47 240 60 260 58 279 76 270 94 247 91 234 109 211 106 198 122 181 115 170 94 153 85Z M220 124 241 116 260 126 268 144 255 158 235 151Z" fill="#172b3b" stroke="#4bcdf2" stroke-width="1.5" opacity=".92"/></svg><div class="globe-scan"></div><div class="globe-core">91<small>ГЛОБАЛЬНОЕ СКАНИРОВАНИЕ</small></div></div><div class="world-signal signal-a"></div><div class="world-signal signal-b"></div><div class="world-signal signal-c"></div><div class="world-caption">GLOBAL MARKET MATRIX <span>·</span> 24H / ALL REGIONS</div></div></div>
  <div class="analysis-side"><div class="panel level-card"><div class="panel-title"><h3>УРОВНИ СЦЕНАРИЯ</h3><span class="eyebrow">РАСЧЁТ ПО ТЕКУЩИМ ДАННЫМ</span></div><div class="level-grid"><div class="metric"><small>ТЕКУЩАЯ ЦЕНА</small><b id="levelPrice">—</b></div><div class="metric"><small>ЗОНА ПОДДЕРЖКИ</small><b id="levelSupport">—</b></div><div class="metric"><small>ЗОНА СОПРОТИВЛЕНИЯ</small><b id="levelResistance">—</b></div><div class="metric"><small>ВОЛАТИЛЬНОСТЬ · ATR</small><b id="levelAtr">—</b></div></div></div><div class="panel level-card"><div class="panel-title"><h3>СТРУКТУРА РЫНКА</h3><span class="eyebrow">НАБЛЮДЕНИЯ</span></div><div class="feed-item"><i class="feed-dot"></i><span id="trendObservation">Trend: waiting for data.</span></div><div class="feed-item"><i class="feed-dot"></i><span id="momentumObservation">Momentum: waiting for data.</span></div><div class="feed-item"><i class="feed-dot"></i><span id="volatilityObservation">Volatility: waiting for data.</span></div></div></div></div>
- <div class="deep-analysis" id="deepAnalysis">
- <article class="deep-card"><h3>01 / MULTI-TIMEFRAME STRUCTURE</h3><div class="big-read" id="deepTrend">ОЖИДАНИЕ</div><p id="deepTimeframes">Получение подтверждений на нескольких периодах.</p></article>
- <article class="deep-card"><h3>02 / MOMENTUM & MACD</h3><div class="big-read" id="deepMomentum">—</div><p id="deepMomentumText">RSI и MACD будут рассчитаны по закрытым свечам.</p></article>
- <article class="deep-card"><h3>03 / VOLUME & VOLATILITY</h3><div class="big-read" id="deepVolume">—</div><p id="deepVolumeText">Относительный объём и ATR.</p></article>
- <article class="deep-card"><h3>04 / MARKET STRUCTURE</h3><div class="big-read" id="deepStructure">—</div><p id="deepStructureText">Локальные экстремумы и диапазон.</p></article>
- <article class="deep-card"><h3>05 / CONDITIONAL SCENARIOS</h3><div class="deep-scenarios" id="deepScenarios"></div><div class="deep-warning">Это учебные условные сценарии по историческим свечам, а не указание открывать сделку. Сценарий теряет актуальность при изменении структуры или устаревании данных.</div></article>
- <article class="deep-card"><h3>06 / DATA QUALITY & LIMITATIONS</h3><div class="big-read" id="deepQuality">ПРОВЕРКА</div><p id="deepQualityText">Проверка свежести и покрытия данных.</p></article>
-</div>
  <div class="report-grid" id="reportGrid"><div class="panel explain report-main"><div class="eyebrow">01 / MARKET INTELLIGENCE</div><h3>ПОЛНЫЙ АНАЛИТИЧЕСКИЙ ОТЧЁТ</h3><p id="reportIntro">После сканирования здесь появится подробный разбор структуры, импульса, волатильности и контекста.</p><ul id="reportPoints"><li>Система анализирует только доступные рыночные данные.</li><li>Сценарии носят образовательный характер.</li></ul></div><div class="panel explain"><div class="eyebrow">02 / SIGNAL CONFLICTS</div><h3>CONFIRMATIONS & CONFLICTS</h3><div id="reportConflicts" class="report-dynamic">Ожидание расчёта.</div></div><div class="panel explain"><div class="eyebrow">03 / PRICE MAP</div><h3>ПОЛОЖЕНИЕ В ДИАПАЗОНЕ</h3><div id="reportRange" class="report-dynamic">Ожидание расчёта.</div></div><div class="panel explain"><div class="eyebrow">04 / DATA QUALITY</div><h3>КАЧЕСТВО АНАЛИЗА</h3><div id="reportQuality" class="report-dynamic">Ожидание расчёта.</div></div></div>
 </section>
 <section class="page" id="page-management">
@@ -163,80 +138,6 @@ $('drawerTabs').querySelectorAll('button').forEach(b=>b.onclick=()=>{state.activ
 $('drawingTools').querySelectorAll('button').forEach(b=>b.onclick=()=>{state.tool=b.dataset.tool;$('drawingTools').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x===b));if(state.tool==='clear'){state.priceLines.forEach(line=>{try{state.terminalSeries.removePriceLine(line)}catch(e){}});state.priceLines=[];state.drawings=[];toast('Разметка очищена')}else if(state.tool==='hline'){toast('Нажми на нужную цену на графике, чтобы поставить уровень')}else if(state.tool==='cursor'){toast('Режим просмотра графика')}else{state.tool='cursor';$('drawingTools').querySelectorAll('button').forEach(x=>x.classList.toggle('active',x.dataset.tool==='cursor'));toast('Этот инструмент ещё не подключён. Доступен горизонтальный уровень.')}});
 $('soundToggle').onclick=()=>speakAnalysis();$('voiceAnalysis').onclick=speakAnalysis;$('voiceChart').onclick=speakChart;
 initChart('mainChart',true);initChart('terminalChart',false);connectLivePrices();initPerformance();renderBalance();renderDrawer();renderSnapshots();refreshTicker();refreshChart();setInterval(refreshTicker,30000);setInterval(()=>{if(state.candles.length)refreshChart()},60000);
-
-/* CLUB 91 · Video-style deep technical research layer (educational demo only) */
-function deepEMA(values,period){if(values.length<period)return null;let v=values.slice(0,period).reduce((a,b)=>a+b,0)/period;const k=2/(period+1);for(let i=period;i<values.length;i++)v=values[i]*k+v*(1-k);return v}
-function deepRSI(values,period=14){if(values.length<=period)return 50;let gain=0,loss=0;for(let i=1;i<=period;i++){const d=values[i]-values[i-1];gain+=Math.max(0,d);loss+=Math.max(0,-d)}let ag=gain/period,al=loss/period;for(let i=period+1;i<values.length;i++){const d=values[i]-values[i-1];ag=(ag*(period-1)+Math.max(0,d))/period;al=(al*(period-1)+Math.max(0,-d))/period}return al===0?100:100-100/(1+ag/al)}
-function deepATR(candles,period=14){if(candles.length<period+1)return null;const tr=[];for(let i=1;i<candles.length;i++){const x=candles[i],p=candles[i-1].close;tr.push(Math.max(x.high-x.low,Math.abs(x.high-p),Math.abs(x.low-p)))}return tr.slice(-period).reduce((a,b)=>a+b,0)/period}
-function deepMACD(values){const a=[],b=[];for(let i=0;i<values.length;i++){a.push(deepEMA(values.slice(0,i+1),12));b.push(deepEMA(values.slice(0,i+1),26))}const line=a.map((v,i)=>v===null||b[i]===null?null:v-b[i]).filter(v=>v!==null);const sig=deepEMA(line,9);return {line:line.at(-1)??0,signal:sig??0,hist:(line.at(-1)??0)-(sig??0)}}
-function deepTrend(candles){if(!candles||candles.length<55)return {label:'НЕДОСТАТОЧНО ДАННЫХ',dir:0};const x=candles.slice(0,-1),cl=x.map(v=>v.close),e20=deepEMA(cl,20),e50=deepEMA(cl,50),last=cl.at(-1);const dir=last>e20&&e20>e50?1:last<e20&&e20<e50?-1:0;return {label:dir===1?'ВОСХОДЯЩИЙ':dir===-1?'НИСХОДЯЩИЙ':'СМЕШАННЫЙ',dir,last,e20,e50}}
-function deepPrice(n){return Number(n).toLocaleString('en-US',{minimumFractionDigits:n>=100?2:4,maximumFractionDigits:n>=100?2:4})}
-async function runAnalysis(animate=true){
- if(!state.candles||state.candles.length<60){toast('Нужно не менее 60 свечей для исследования');return null}
- const symbol=state.symbol,tf=state.tf,raw=state.candles.slice(0,-1),close=raw.map(x=>x.close),last=close.at(-1),atr=deepATR(raw),rsiValue=deepRSI(close),macd=deepMACD(close);
- const [h1,h4,d1]=await Promise.all([loadCandles(symbol,'1h'),loadCandles(symbol,'4h'),loadCandles(symbol,'1d')]);
- const tfs=[{name:'ТЕКУЩИЙ '+tf,trend:deepTrend(raw)},{name:'1H',trend:deepTrend(h1||[])},{name:'4H',trend:deepTrend(h4||[])},{name:'1D',trend:deepTrend(d1||[])}];
- const highs=raw.slice(-40).map(x=>x.high),lows=raw.slice(-40).map(x=>x.low),support=Math.min(...lows),resistance=Math.max(...highs);
- const volBase=raw.slice(-21,-1).map(x=>x.volume).filter(Number.isFinite),volAvg=volBase.length?volBase.reduce((a,b)=>a+b,0)/volBase.length:0,volNow=raw.at(-1).volume||0,relVol=volAvg?volNow/volAvg:null;
- const atrPct=atr/last*100,rangePct=(last-support)/Math.max(1e-12,resistance-support)*100;
- const swings=raw.slice(-12),hh=swings.at(-1).high>swings.slice(0,-1).reduce((a,x)=>Math.max(a,x.high),-Infinity),ll=swings.at(-1).low<swings.slice(0,-1).reduce((a,x)=>Math.min(a,x.low),Infinity);
- const up=tfs.filter(x=>x.trend.dir===1).length,down=tfs.filter(x=>x.trend.dir===-1).length;
- let points=0;const factors=[];
- const add=(name,dir,weight,detail)=>{points+=dir*weight;factors.push({name,dir,detail})};
- add('EMA trend',tfs[0].trend.dir,2,'Текущий период: '+tfs[0].trend.label);
- add('Higher timeframe',up>=2?1:down>=2?-1:0,2,'1H / 4H / 1D: '+up+' вверх, '+down+' вниз');
- add('RSI momentum',rsiValue>55?1:rsiValue<45?-1:0,1,'RSI(14): '+rsiValue.toFixed(1));
- add('MACD histogram',macd.hist>0?1:macd.hist<0?-1:0,1,'Гистограмма '+(macd.hist>=0?'положительная':'отрицательная'));
- add('Relative volume',relVol!==null&&relVol>1.25?(close.at(-1)>close.at(-2)?1:-1):0,1,relVol===null?'Объём недоступен':'Относительный объём '+relVol.toFixed(2)+'x');
- add('Price structure',hh?1:ll?-1:0,1,hh?'Новый локальный максимум':ll?'Новый локальный минимум':'Без подтверждённого пробоя экстремума');
- const maxPoints=8,score=Math.round(Math.abs(points)/maxPoints*100);
- const verdict=points>=5&&up>=2?'LONG':points<=-5&&down>=2?'SHORT':'WAIT';
- const direction=verdict==='LONG'?1:verdict==='SHORT'?-1:0;
- const entryLow=last-atr*.15,entryHigh=last+atr*.15,invalid=last-direction*atr*1.5,tp1=last+direction*atr*2,tp2=last+direction*atr*3;
- const staleSec=Math.max(0,Date.now()/1000-raw.at(-1).time),fresh=staleSec<Math.max(7200,({ '1m':180,'3m':540,'5m':900,'15m':2700,'30m':5400,'1h':10800,'2h':21600,'4h':43200,'1d':172800}[tf]||3600));
- const quality=fresh&&h1&&h4&&d1?'ПОЛНОЕ ПОКРЫТИЕ':'ЧАСТИЧНОЕ ПОКРЫТИЕ';
- const reason=verdict==='LONG'?'Несколько факторов согласуются в сторону роста, включая старшие периоды.':verdict==='SHORT'?'Несколько факторов согласуются в сторону снижения, включая старшие периоды.':'Факторы расходятся или старшие периоды не подтверждают направление. Приоритет — наблюдение, а не принудительный сигнал.';
- state.analysis={verdict,last,support,resistance,atr,momentum:rsiValue,fast:deepEMA(close,20),slow:deepEMA(close,50),confidence:score,reason,rangePct,atrPct,macd,relVol,tfs,points,entryLow,entryHigh,invalid,tp1,tp2,fresh,quality};
- $('verdict').textContent=verdict;$('verdict').className='verdict '+verdict.toLowerCase();
- $('confidence').textContent='FACTOR CONFLUENCE · '+score+' / 100 · НЕ ВЕРОЯТНОСТЬ ПРИБЫЛИ';
- $('analysisSummary').textContent=reason+' Использовано '+raw.length+' закрытых свечей. Балл показывает согласованность факторов, а не вероятность результата.';
- $('trendObservation').textContent='EMA20 / EMA50: '+(state.analysis.fast>state.analysis.slow?'быстрая выше медленной':'быстрая ниже или рядом с медленной')+'; старшие периоды: '+up+' вверх / '+down+' вниз.';
- $('momentumObservation').textContent='RSI(14): '+rsiValue.toFixed(1)+'; MACD histogram: '+deepPrice(Math.abs(macd.hist))+' '+(macd.hist>=0?'положительная':'отрицательная')+'.';
- $('volatilityObservation').textContent='ATR(14): '+deepPrice(atr)+' ('+atrPct.toFixed(3)+'% цены); относительный объём '+(relVol===null?'н/д':relVol.toFixed(2)+'x')+'.';
- $('levelPrice').textContent=money(last);$('levelSupport').textContent=deepPrice(support);$('levelResistance').textContent=deepPrice(resistance);$('levelAtr').textContent=deepPrice(atr);
- $('reportIntro').textContent='CLUB 91 исследовал '+symbol+' на '+tf+'. '+reason+' Текущая закрытая свеча: '+money(last)+'.';
- $('reportPoints').innerHTML='<li>EMA20: '+deepPrice(state.analysis.fast)+' · EMA50: '+deepPrice(state.analysis.slow)+'.</li><li>RSI(14): '+rsiValue.toFixed(1)+' · MACD histogram: '+deepPrice(macd.hist)+'.</li><li>ATR(14): '+deepPrice(atr)+' ('+atrPct.toFixed(3)+'% цены).</li><li>Относительный объём: '+(relVol===null?'нет данных':relVol.toFixed(2)+'x от среднего')+'</li><li>Локальный диапазон: '+deepPrice(support)+' — '+deepPrice(resistance)+'.</li><li>Старшие периоды: '+tfs.slice(1).map(x=>x.name+' '+x.trend.label).join('; ')+'.</li>';
- $('reportConflicts').textContent=factors.map(x=>x.name+': '+x.detail).join(' · ');
- $('reportRange').textContent='Положение в диапазоне: '+rangePct.toFixed(1)+'%. Локальные экстремумы: '+(hh?'обновлён максимум':ll?'обновлён минимум':'пробой не подтверждён')+'.';
- $('reportQuality').textContent=quality+'. Последняя закрытая свеча отстаёт на '+Math.round(staleSec/60)+' мин. Новости, фундаментальные данные и исполненные сделки в этом расчёте не используются.';
- $('deepTrend').textContent=tfs[0].trend.label;
- $('deepTimeframes').textContent=tfs.map(x=>x.name+': '+x.trend.label).join(' · ')+'. Согласование старших периодов: '+up+' вверх / '+down+' вниз.';
- $('deepMomentum').textContent='RSI '+rsiValue.toFixed(1)+' · MACD '+(macd.hist>=0?'↑':'↓');
- $('deepMomentumText').textContent='MACD histogram: '+deepPrice(macd.hist)+'. '+(rsiValue>60?'Импульс повышенный, возможна перегретость.':rsiValue<40?'Импульс слабый, но это не доказывает разворот.':'RSI находится в средней зоне.');
- $('deepVolume').textContent=relVol===null?'НЕТ ОБЪЁМА':relVol.toFixed(2)+'x · ATR '+atrPct.toFixed(2)+'%';
- $('deepVolumeText').textContent='Объём последней закрытой свечи относительно среднего 20 свечей. ATR оценивает диапазон, а не направление.';
- $('deepStructure').textContent=hh?'НОВЫЙ HIGH':ll?'НОВЫЙ LOW':'ДИАПАЗОН';
- $('deepStructureText').textContent='Поддержка '+deepPrice(support)+' · сопротивление '+deepPrice(resistance)+' · положение в диапазоне '+rangePct.toFixed(1)+'%.';
- $('deepQuality').textContent=quality;
- $('deepQualityText').textContent='Источник: публичные OHLCV свечи. '+raw.length+' закрытых свечей на текущем периоде. Свежесть: '+(fresh?'в пределах контрольного окна':'требует проверки')+'. Нет новостей, фундаментального потока и данных реального исполнения.';
- $('deepScenarios').innerHTML='<div class="deep-scenario"><b style="color:#68d6a0">УСЛОВНЫЙ БЫЧИЙ</b><span>'+deepPrice(last)+' → '+deepPrice(last+atr*2)+'</span><small>Только при подтверждённом удержании структуры выше текущего диапазона.</small></div><div class="deep-scenario"><b style="color:#f07878">УСЛОВНЫЙ МЕДВЕЖИЙ</b><span>'+deepPrice(last)+' → '+deepPrice(last-atr*2)+'</span><small>Только при подтверждённом пробое локальной поддержки.</small></div><div class="deep-scenario"><b style="color:#55c9ef">НЕЙТРАЛЬНЫЙ</b><span>'+deepPrice(support)+' — '+deepPrice(resistance)+'</span><small>Пока цена внутри диапазона без подтверждённого выхода.</small></div>';
- if(state.analysisLines){state.analysisLines.forEach(x=>{try{x.series.removePriceLine(x.line)}catch(e){}})}state.analysisLines=[];
- const levels=[['SUPPORT',support,'#55c9ef'],['RESISTANCE',resistance,'#55c9ef']];
- if(direction){levels.push(['SCENARIO INVALIDATION',invalid,'#f07878'],['SCENARIO TARGET 1',tp1,'#68d6a0'],['SCENARIO TARGET 2',tp2,'#d8b66b'])}
- [state.series,state.terminalSeries].filter(Boolean).forEach(series=>levels.forEach(([title,price,color])=>{try{const line=series.createPriceLine({price,color,lineWidth:2,lineStyle:2,axisLabelVisible:true,title});state.analysisLines.push({series,line})}catch(e){}}));
- document.querySelectorAll('#deepAnalysis .deep-card').forEach((el,i)=>{el.classList.remove('visible');if(animate)setTimeout(()=>el.classList.add('visible'),180+i*180);else setTimeout(()=>el.classList.add('visible'),i*80)});
- if(animate)log('Глубокое исследование завершено: '+verdict+' · '+symbol);
- return state.analysis;
-}
-async function launchAnalysis(){
- if(!state.candles.length){toast('Сначала дождись загрузки рыночных данных');return}
- const o=$('analysisOverlay');o.classList.add('open');$('overlayProgress').style.width='0%';$('overlayPercent').textContent='00%';
- const stages=[['01 · ПОДКЛЮЧЕНИЕ РЫНОЧНЫХ ДАННЫХ','FEED: CHECKING','CANDLES: VALIDATING','SYMBOL: '+state.symbol],['02 · СТРУКТУРА И ЭКСТРЕМУМЫ','SWINGS: MAPPING','RANGE: CALCULATING','LEVELS: SCANNING'],['03 · МОМЕНТУМ И ИМПУЛЬС','RSI: COMPUTING','MACD: SCANNING','EMA: COMPARING'],['04 · ОБЪЁМ И ВОЛАТИЛЬНОСТЬ','VOLUME: NORMALIZING','ATR: COMPUTING','RANGE: MEASURING'],['05 · СТАРШИЕ ТАЙМФРЕЙМЫ','1H / 4H / 1D','TREND: CONFIRMING','CONFLICTS: CHECKING'],['06 · СЦЕНАРИИ И КАЧЕСТВО','SCENARIOS: BUILDING','FRESHNESS: VALIDATING','REPORT: ASSEMBLING']];
- let i=0;const timer=setInterval(async()=>{i++;const pct=Math.min(100,Math.round(i/stages.length*100));$('overlayProgress').style.width=pct+'%';$('overlayPercent').textContent=String(pct).padStart(2,'0')+'%';$('overlayStage').textContent=stages[i-1][0];$('overlayReadoutA').textContent=stages[i-1][1];$('overlayReadoutB').textContent=stages[i-1][2];$('overlayReadoutC').textContent=stages[i-1][3];document.querySelectorAll('.overlay-sequence i').forEach((el,n)=>el.classList.toggle('active',n<i));if(i>=stages.length){clearInterval(timer);await runAnalysis(false);setTimeout(()=>{o.classList.remove('open');$('analysisProgress').style.width='100%';$('analysisStage').textContent='DEEP SCAN COMPLETE · '+new Date().toLocaleTimeString();navigate('intelligence')},500)}},720);
-}
-$('runAnalysis').onclick=()=>runAnalysis(true);
-$('launchAI').onclick=launchAnalysis;
-
 })();
 </script>
 </body></html>
